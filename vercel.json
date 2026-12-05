@@ -9,7 +9,7 @@
     },
     {
       "src": "/(.*)",
-      "dest": "https://72-60-125-51.sslip.io/$1",
+      "dest": "https://mts.72-60-125-51.sslip.io/$1",
       "transforms": [
         {
           "type": "request.headers",

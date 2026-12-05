@@ -22,7 +22,7 @@ APP_NAME="mts-agency"
 REPO="qusaykhudair/mts-agency-co"
 BRANCH="main"
 PUBLIC_URL="https://mts-agency-co.vercel.app"      # what visitors open (Vercel)
-ORIGIN_HOST="${ORIGIN_HOST:-72-60-125-51.sslip.io}" # what Vercel talks to (this server)
+ORIGIN_HOST="${ORIGIN_HOST:-mts.72-60-125-51.sslip.io}" # what Vercel talks to (this server)
 CERT_EMAIL="${CERT_EMAIL:-}"                        # optional: Let's Encrypt expiry notices
 APP_USER="${APP_USER:-${SUDO_USER:-}}"
 
