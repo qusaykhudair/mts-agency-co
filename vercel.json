@@ -1,10 +1,24 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "builds": [{ "src": "index.html", "use": "@vercel/static" }],
   "routes": [
     {
       "src": "/(.*)",
-      "status": 308,
-      "headers": { "Location": "https://mts-agency-co-production.up.railway.app/$1" }
+      "headers": { "x-vercel-enable-rewrite-caching": "0" },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "dest": "https://72-60-125-51.sslip.io/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-origin-secret" },
+          "args": "$ORIGIN_SECRET",
+          "env": ["ORIGIN_SECRET"]
+        }
+      ]
     }
   ]
 }

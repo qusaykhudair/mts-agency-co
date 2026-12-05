@@ -298,7 +298,7 @@ npm test
 
 المتجر يحتاج خادم Node.js (لن يعمل على GitHub Pages لأنها تستضيف ملفات ثابتة فقط).
 
-> **رابط Vercel القديم:** الملف `vercel.json` يحوّل كل زوار `mts-agency-co.vercel.app` إلى المتجر على Railway (`mts-agency-co-production.up.railway.app`) مع الحفاظ على المسار. إذا تغيّر رابط المتجر (مثلاً بعد ربط دومين خاص) عدّل الرابط داخل `vercel.json`.
+> **رابط Vercel:** الملف `vercel.json` يمرّر كل زوار `mts-agency-co.vercel.app` إلى المتجر على السيرفر الخاص (إعادة كتابة وليست تحويلًا، فيبقى الرابط كما هو) ويضيف الهيدر السري `x-origin-secret` من متغير فيرسل `ORIGIN_SECRET`. الإعداد الكامل للسيرفر وخطواته في `deploy/README.md`.
 >
 > **فحص الحالة:** الرابط `/healthz` يعرض `storage: persistent` عندما تكون البيانات محفوظة على قرص دائم.
 
