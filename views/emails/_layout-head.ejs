@@ -1,0 +1,72 @@
+<%
+  const t = locals.theme || {};
+  const brandName = t.brandName || locals.storeName || 'MTS Agency';
+  const tagline = t.tagline || 'اشتراكات رقمية وخدمات تصميم وبرمجة';
+  const canvasBg = t.canvasBg || '#eef1f7';
+  const headerBg = t.headerBg || '#0a1442';
+  const primaryColor = t.primaryColor || '#2f6bff';
+  const fontStack = t.fontStack || "'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+  const fontGoogleCss = t.fontGoogleCss || 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap';
+  const fontFaceBase = t.fontFaceBase !== undefined ? t.fontFaceBase : '';
+%>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title><%= locals.docTitle || locals.title || locals.subject || brandName %></title>
+<% if (fontGoogleCss) { %><link rel="stylesheet" href="<%= fontGoogleCss %>"><% } %>
+<style>
+  <% if (fontGoogleCss) { %>@import url('<%= fontGoogleCss %>');<% } %>
+  <% if (fontFaceBase) { %>
+  @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400; src: url('<%= fontFaceBase %>/static/fonts/plex-arabic-400.woff2') format('woff2'); }
+  @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; src: url('<%= fontFaceBase %>/static/fonts/plex-arabic-600.woff2') format('woff2'); }
+  @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; src: url('<%= fontFaceBase %>/static/fonts/plex-arabic-700.woff2') format('woff2'); }
+  <% } %>
+  body { margin: 0; padding: 0; font-family: <%- fontStack %>; -webkit-font-smoothing: antialiased; }
+  a { text-decoration: none; }
+  @media (max-width: 620px) {
+    .mts-card { width: 100% !important; border-radius: 16px !important; }
+    .mts-px { padding-left: 20px !important; padding-right: 20px !important; }
+    .mts-head { padding: 22px 20px !important; }
+    .mts-code { font-size: 30px !important; letter-spacing: 8px !important; }
+    .mts-kv-label { display: block !important; width: 100% !important; padding-bottom: 2px !important; border-bottom: 0 !important; }
+    .mts-kv-val { display: block !important; width: 100% !important; text-align: right !important; padding-top: 0 !important; }
+    .mts-stack { display: block !important; width: 100% !important; text-align: center !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:<%= canvasBg %>;font-family:<%- fontStack %>;">
+<% if (locals.preheader) { %>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;"><%= preheader %></div>
+<% } %>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:<%= canvasBg %>;">
+  <tr>
+    <td align="center" style="padding:28px 12px 32px;">
+
+      <table role="presentation" class="mts-card" width="580" cellpadding="0" cellspacing="0" border="0" style="width:580px;max-width:580px;background-color:#ffffff;border:1px solid #d4dbe8;border-radius:20px;overflow:hidden;box-shadow:0 12px 30px rgba(10,20,66,0.08);">
+        <!-- Brand Navy & Gradient Hero Header -->
+        <tr>
+          <td class="mts-head" dir="rtl" align="center" style="background-color:<%= headerBg %>;background-image:linear-gradient(135deg, <%= headerBg %> 0%, #1b3fbf 100%);border-bottom:4px solid <%= primaryColor %>;padding:26px 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" style="padding-bottom:12px;">
+                  <span style="display:inline-block;background-color:#ffffff;border-radius:14px;padding:9px 18px;box-shadow:0 6px 16px rgba(0,0,0,0.22);">
+                    <img src="<%= locals.logoSrc || 'cid:logo@mts' %>" width="100" alt="<%= brandName %>" style="display:block;width:100px;height:auto;border:0;outline:none;">
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" dir="rtl" style="font-family:<%- fontStack %>;text-align:center;">
+                  <div style="font-size:17px;font-weight:700;line-height:1.4;color:#ffffff;"><%= brandName %></div>
+                  <% if (tagline) { %>
+                  <div style="margin-top:3px;font-size:12.5px;line-height:1.6;color:#c9d3ef;"><%= tagline %></div>
+                  <% } %>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>

@@ -10,7 +10,7 @@ const { get, run, tx, fromSql } = require('../db');
 const config = require('../config');
 const settings = require('./settings');
 const mail = require('./mail');
-const { waLink } = require('./phone');
+const { getEmailTheme } = require('./email-theme');
 const { toLatinDigits } = require('./money');
 
 const CODE_MINUTES = 15;
@@ -62,29 +62,36 @@ function activeCode(user) {
 
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 
-async function message(user, code) {
+async function message(user, code, { logoSrc = 'cid:logo@mts', themeOverride = null } = {}) {
   const s = settings.getAll();
+  const baseTheme = getEmailTheme();
+  const theme = themeOverride ? { ...baseTheme, ...themeOverride } : baseTheme;
+  const brand = theme.brandName || s.store_name;
   const data = {
     name: firstName(user.name),
     code,
     minutes: CODE_MINUTES,
-    storeName: s.store_name,
-    appUrl: config.appUrl,
-    waUrl: waLink(s.whatsapp_number),
+    storeName: brand,
+    appUrl: theme.websiteUrl || config.appUrl,
+    waUrl: theme.waUrl,
+    theme,
+    logoSrc,
   };
   const html = await ejs.renderFile(path.join(config.root, 'views', 'emails', 'verify-code.ejs'), data);
   const text = [
     `أهلا ${data.name}،`,
     '',
-    `كود تأكيد بريدك في ${data.storeName}: ${code}`,
+    `كود تأكيد بريدك في ${brand}: ${code}`,
     `ينتهي الكود بعد ${CODE_MINUTES} دقيقة، ويعمل مرة واحدة فقط.`,
     data.appUrl ? `${data.appUrl}/auth/verify-email` : '',
     '',
-    `لم تنشئ حسابا في ${data.storeName}؟ تجاهل هذه الرسالة، فلن يتفعل أي حساب ببريدك دون هذا الكود.`,
-  ].join('\n');
+    theme.verifyNote || `لم تنشئ حسابا في ${brand}؟ تجاهل هذه الرسالة، فلن يتفعل أي حساب ببريدك دون هذا الكود.`,
+    theme.phoneDisplay ? `واتساب الدعم: ${theme.phoneDisplay}` : '',
+    theme.contactEmail ? `البريد: ${theme.contactEmail}` : '',
+  ].filter(Boolean).join('\n');
   return {
     to: user.email,
-    subject: `${code} هو كود تأكيد بريدك في ${data.storeName}`,
+    subject: `${code} هو كود تأكيد بريدك في ${brand}`,
     text,
     html,
     attachments: [{ filename: 'mts.png', path: path.join(config.root, 'public', 'img', 'logo-wordmark.png'), cid: 'logo@mts' }],

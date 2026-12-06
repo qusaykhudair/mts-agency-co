@@ -2,20 +2,25 @@
 
 <div class="page-head flex flex-wrap gap-12 between">
   <div>
-    <h1><i class="fa-solid fa-envelope-open-text"></i> إرسال رسائل بريد إلكتروني</h1>
-    <p>أرسل رسائل رسمية ومنسقة بهوية المنصة إلى مستخدمي المنصة أو إلى أي عناوين بريد إلكتروني تضاف يدويا.</p>
+    <h1><i class="fa-solid fa-envelope-open-text"></i> مركز البريد الإلكتروني وقالب الرسائل</h1>
+    <p>أرسل رسائل جماعية ومباشرة بأسلوب المنصة، وتحكم ببيانات وتصميم قالب الإيميل الموحد بالكامل.</p>
   </div>
   <div class="actions flex gap-8">
     <a class="btn btn-soft" href="/seller/settings#mail"><i class="fa-solid fa-sliders"></i> إعدادات خادم البريد</a>
   </div>
 </div>
 
+<nav class="tabs mb-16" aria-label="أقسام البريد الإلكتروني">
+  <a class="tab<%= tab === 'compose' ? ' is-active' : '' %>" href="/seller/emails"><i class="fa-solid fa-paper-plane"></i> إرسال رسائل بريد إلكتروني</a>
+  <a class="tab<%= tab === 'template' ? ' is-active' : '' %>" href="/seller/emails/template"><i class="fa-solid fa-palette"></i> تخصيص قالب الإيميل وبياناته</a>
+</nav>
+
 <% if (mailInfo.state === 'off') { %>
 <div class="alert alert-warning mb-16">
   <i class="fa-solid fa-triangle-exclamation"></i>
   <div class="grow">
     <b>إرسال البريد غير مفعل بعد على الخادم</b>
-    اضبط بيانات Gmail API أو SMTP في إعدادات السيرفر حتى يتم إرسال الرسائل فعليا. يمكنك تجربة التحقق من الإيميلات والمعاينة الآن.
+    اضبط بيانات Gmail API أو SMTP في إعدادات السيرفر حتى يتم إرسال الرسائل فعليا. يمكنك تجربة التصميم والمعاينة الآن.
   </div>
   <a class="btn btn-soft btn-sm" href="/seller/settings#mail">مراجعة حالة البريد</a>
 </div>
@@ -27,6 +32,146 @@
 </div>
 <% } %>
 
+<% if (tab === 'template') { %>
+<div class="dash-grid" style="margin-top:0">
+  <div class="stack">
+    <form id="emailTemplateForm" method="post" action="/seller/emails/template" data-ajax novalidate class="stack">
+      <!-- 1. Brand & Contact Info -->
+      <section class="card">
+        <div class="card-head flex flex-wrap gap-12 between">
+          <h2><i class="fa-solid fa-address-card"></i> البيانات الأساسية لقالب الإيميل</h2>
+          <span class="badge badge-brand">تظهر في كل الرسائل</span>
+        </div>
+        <div class="card-body form-grid cols-2">
+          <div class="field">
+            <label class="label" for="email_brand_name">اسم العلامة التجارية في الإيميل</label>
+            <input class="input" id="email_brand_name" name="email_brand_name" value="<%= s.email_brand_name %>" maxlength="80" placeholder="<%= s.store_name || 'MTS Agency' %>">
+            <span class="help">يظهر أسفل الشعار وفي تذييل الرسائل.</span>
+          </div>
+          <div class="field">
+            <label class="label" for="email_brand_tagline">الوصف التعريفي أسفل الشعار</label>
+            <input class="input" id="email_brand_tagline" name="email_brand_tagline" value="<%= s.email_brand_tagline %>" maxlength="120" placeholder="اشتراكات رقمية وخدمات تصميم وبرمجة">
+          </div>
+          <div class="field">
+            <label class="label" for="email_phone"><i class="fa-brands fa-whatsapp" style="color:var(--whatsapp)"></i> رقم الهاتف / الواتساب في الإيميل</label>
+            <input class="input mono" id="email_phone" name="email_phone" value="<%= s.email_phone %>" dir="ltr" placeholder="<%= s.whatsapp_number || '+201093525956' %>">
+            <span class="help">اتركه فارغا لاستخدام رقم واتساب المتجر الرئيسي (<bdi dir="ltr"><%= s.whatsapp_number %></bdi>).</span>
+            <span class="field-error"></span>
+          </div>
+          <div class="field">
+            <label class="label" for="email_contact_email"><i class="fa-solid fa-envelope"></i> بريد التواصل في الإيميل</label>
+            <input class="input mono" id="email_contact_email" name="email_contact_email" type="email" value="<%= s.email_contact_email %>" dir="ltr" placeholder="<%= s.support_email || 'support@mtsagency.co' %>">
+            <span class="help">اتركه فارغا لاستخدام بريد الدعم الأساسي (<bdi dir="ltr"><%= s.support_email %></bdi>).</span>
+            <span class="field-error"></span>
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email_website_url"><i class="fa-solid fa-globe"></i> رابط الموقع الرسمي في الإيميل</label>
+            <input class="input mono" id="email_website_url" name="email_website_url" value="<%= s.email_website_url %>" dir="ltr" placeholder="<%= appUrl || 'https://mtsagency.co' %>">
+            <span class="help">يستخدم في زر «زيارة الموقع» وروابط الأزرار داخل رسائل التحقق والإشعارات. اتركه فارغا لاستخدام رابط الخادم الحالي.</span>
+            <span class="field-error"></span>
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email_address"><i class="fa-solid fa-location-dot"></i> العنوان الجغرافي في التذييل</label>
+            <input class="input" id="email_address" name="email_address" value="<%= s.email_address %>" maxlength="150" placeholder="<%= s.store_address || 'جسر السويس، القاهرة، مصر' %>">
+            <span class="help">اتركه فارغا لاستخدام عنوان المتجر الافتراضي.</span>
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email_footer_text">نص الحقوق / التذييل المخصص</label>
+            <input class="input" id="email_footer_text" name="email_footer_text" value="<%= s.email_footer_text %>" maxlength="200" placeholder="جميع الحقوق محفوظة - MTS Agency">
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email_verify_note">ملاحظة الأمان في رسائل رمز التحقق (اختياري)</label>
+            <textarea class="textarea" id="email_verify_note" name="email_verify_note" rows="2" maxlength="500" placeholder="اتركه فارغا لاستخدام نص الحماية الافتراضي الخاص بالمنصة"><%= s.email_verify_note || '' %></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Brand Colors, Font & Visibility -->
+      <section class="card">
+        <div class="card-head flex flex-wrap gap-12 between">
+          <h2><i class="fa-solid fa-swatchbook"></i> الألوان والخطوط وخيارات العرض</h2>
+          <span class="badge badge-muted">ألوان وخطوط المنصة</span>
+        </div>
+        <div class="card-body form-grid cols-2">
+          <div class="field span-2">
+            <label class="label">اختيار سريع لألوان وهوية المنصة</label>
+            <div class="flex flex-wrap gap-8">
+              <button class="btn btn-soft btn-sm" type="button" data-theme-preset data-primary="#2f6bff" data-header="#0a1442">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:#2f6bff"></span> أزرق MTS الرسمي
+              </button>
+              <button class="btn btn-soft btn-sm" type="button" data-theme-preset data-primary="#1b45c4" data-header="#070c1f">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:#1b45c4"></span> كحلي ملكي داكن
+              </button>
+              <button class="btn btn-soft btn-sm" type="button" data-theme-preset data-primary="#12a160" data-header="#0a1442">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:#12a160"></span> أخضر نجاح
+              </button>
+              <button class="btn btn-soft btn-sm" type="button" data-theme-preset data-primary="#0b8ad6" data-header="#0a1442">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:#0b8ad6"></span> أزرق سماوي
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="email_primary_color">اللون الرئيسي (الأزرار والشارات)</label>
+            <div class="flex gap-8" style="align-items:center">
+              <input type="color" data-color-picker="email_primary_color" value="<%= s.email_primary_color || '#2f6bff' %>" style="width:46px;height:40px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer">
+              <input class="input mono grow" id="email_primary_color" name="email_primary_color" value="<%= s.email_primary_color || '#2f6bff' %>" dir="ltr" maxlength="7">
+            </div>
+            <span class="field-error"></span>
+          </div>
+
+          <div class="field">
+            <label class="label" for="email_header_bg">لون خلفية ترويسة الإيميل</label>
+            <div class="flex gap-8" style="align-items:center">
+              <input type="color" data-color-picker="email_header_bg" value="<%= s.email_header_bg || '#0a1442' %>" style="width:46px;height:40px;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer">
+              <input class="input mono grow" id="email_header_bg" name="email_header_bg" value="<%= s.email_header_bg || '#0a1442' %>" dir="ltr" maxlength="7">
+            </div>
+            <span class="field-error"></span>
+          </div>
+
+          <div class="field span-2">
+            <label class="label" for="email_font">نوع الخط المعتمد في القوالب</label>
+            <select class="select" id="email_font" name="email_font">
+              <% Object.entries(emailFonts).forEach(([k, f]) => { %>
+                <option value="<%= k %>"<%= (s.email_font || 'plex') === k ? ' selected' : '' %>><%= f.label %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="field span-2 stack-sm" style="margin-top:4px">
+            <label class="switch"><input type="checkbox" name="email_show_website" value="1"<%= s.email_show_website !== '0' ? ' checked' : '' %>><span class="track"></span> إظهار زر رابط الموقع في تذييل الإيميل</label>
+            <label class="switch"><input type="checkbox" name="email_show_phone" value="1"<%= s.email_show_phone !== '0' ? ' checked' : '' %>><span class="track"></span> إظهار رقم الهاتف / الواتساب في تذييل الإيميل</label>
+            <label class="switch"><input type="checkbox" name="email_show_email" value="1"<%= s.email_show_email !== '0' ? ' checked' : '' %>><span class="track"></span> إظهار بريد التواصل الإلكتروني في تذييل الإيميل</label>
+          </div>
+        </div>
+
+        <div class="card-foot flex flex-wrap gap-12 between">
+          <button class="btn btn-soft" type="button" id="refreshTemplatePreview"><i class="fa-solid fa-eye"></i> تحديث المعاينة</button>
+          <button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-floppy-disk"></i> حفظ إعدادات القالب</button>
+        </div>
+      </section>
+    </form>
+  </div>
+
+  <!-- Live Multi-Template Preview -->
+  <div class="stack">
+    <section class="card">
+      <div class="card-head flex flex-wrap gap-12 between">
+        <h2><i class="fa-solid fa-desktop"></i> معاينة حية للقالب</h2>
+        <div class="flex flex-wrap gap-6">
+          <button class="btn btn-soft btn-sm is-active" type="button" data-tpl-kind="custom">رسالة عامة</button>
+          <button class="btn btn-soft btn-sm" type="button" data-tpl-kind="verify">كود التحقق OTP</button>
+          <button class="btn btn-soft btn-sm" type="button" data-tpl-kind="admin_alert">إشعار الإدارة</button>
+        </div>
+      </div>
+      <div class="card-body" id="templatePreviewMount" style="padding:0;overflow:hidden;border-radius:0 0 var(--radius) var(--radius);min-height:420px;background:#eef1f7">
+        <div class="empty"><span class="ic"><i class="fa-solid fa-spinner fa-spin"></i></span><p>جاري تحميل المعاينة...</p></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<% } else { %>
 <div class="dash-grid" style="margin-top:0">
   <!-- Main Email Composer -->
   <div class="stack">
@@ -59,7 +204,6 @@
           <span class="badge badge-brand" id="totalRecipientsBadge">0 مستلم مختار</span>
         </div>
         <div class="card-body stack" style="gap:18px">
-          <!-- Platform Users Selection -->
           <div class="field" data-field="recipients">
             <div class="flex flex-wrap gap-8 between" style="align-items:center;margin-bottom:8px">
               <label class="label mb-0">أولا: اختر من مستخدمي المنصة (<%= roleCounts.active %> نشط)</label>
@@ -131,7 +275,7 @@
       <section class="card">
         <div class="card-head flex flex-wrap gap-12 between">
           <h2><i class="fa-solid fa-pen-nib"></i> محتوى وتصميم الرسالة</h2>
-          <span class="badge badge-muted">نفس هوية بريد MTS</span>
+          <a class="badge badge-brand" href="/seller/emails/template" title="تعديل ألوان وبيانات القالب"><i class="fa-solid fa-palette"></i> تعديل القالب</a>
         </div>
         <div class="card-body form-grid cols-2">
           <div class="field span-2">
@@ -256,5 +400,6 @@
     </section>
   </div>
 </div>
+<% } %>
 
 <%- include('../partials/bottom') %>

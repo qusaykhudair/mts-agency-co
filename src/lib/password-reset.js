@@ -9,7 +9,8 @@ const { get, run, tx, fromSql } = require('../db');
 const config = require('../config');
 const settings = require('./settings');
 const mail = require('./mail');
-const { waLink } = require('./phone');
+const { getEmailTheme } = require('./email-theme');
+const { renderCustomMessage } = require('./admin-notify');
 const { toLatinDigits } = require('./money');
 const { hashCode, matches, attemptsLeft, CODE_MINUTES, MAX_ATTEMPTS, COOLDOWN_SECONDS } = require('./email-verify');
 const { hashPassword, endAllSessions } = require('./auth');
@@ -20,17 +21,19 @@ const lastReset = (userId) => get('SELECT * FROM password_resets WHERE user_id =
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 
 async function message(user, code) {
-  const s = settings.getAll();
+  const theme = getEmailTheme();
+  const brand = theme.brandName;
   const data = {
     name: firstName(user.name),
     code,
     minutes: CODE_MINUTES,
-    storeName: s.store_name,
-    appUrl: config.appUrl,
-    waUrl: waLink(s.whatsapp_number),
+    storeName: brand,
+    appUrl: theme.websiteUrl || config.appUrl,
+    waUrl: theme.waUrl,
+    theme,
     title: 'كود استعادة كلمة المرور',
     heading: 'استعادة كلمة المرور',
-    intro: `طلبت تغيير كلمة مرور حسابك في ${s.store_name}. اكتب هذا الكود في صفحة الاستعادة مع كلمة المرور الجديدة:`,
+    intro: `طلبت تغيير كلمة مرور حسابك في ${brand}. اكتب هذا الكود في صفحة الاستعادة مع كلمة المرور الجديدة:`,
     path: '/forgot-password/code',
     buttonLabel: 'افتح صفحة الاستعادة',
     note: 'لم تطلب تغيير كلمة المرور؟ تجاهل هذه الرسالة، فكلمة مرورك لن تتغير دون هذا الكود. ولا تعط الكود لأي شخص، ففريقنا لن يطلبه منك.',
@@ -39,7 +42,7 @@ async function message(user, code) {
   const text = [
     `أهلا ${data.name}،`,
     '',
-    `كود استعادة كلمة المرور في ${data.storeName}: ${code}`,
+    `كود استعادة كلمة المرور في ${brand}: ${code}`,
     `ينتهي الكود بعد ${CODE_MINUTES} دقيقة، ويعمل مرة واحدة فقط.`,
     data.appUrl ? `${data.appUrl}/forgot-password/code` : '',
     '',
@@ -47,7 +50,7 @@ async function message(user, code) {
   ].join('\n');
   return {
     to: user.email,
-    subject: `${code} هو كود استعادة كلمة المرور في ${data.storeName}`,
+    subject: `${code} هو كود استعادة كلمة المرور في ${brand}`,
     text,
     html,
     attachments: [{ filename: 'mts.png', path: path.join(config.root, 'public', 'img', 'logo-wordmark.png'), cid: 'logo@mts' }],
@@ -77,18 +80,23 @@ async function request(email) {
 
 // Tells the account owner that the password changed, in case it was not them.
 function notifyChanged(user) {
-  const s = settings.getAll();
-  const wa = waLink(s.whatsapp_number);
+  const theme = getEmailTheme();
+  const rendered = renderCustomMessage({
+    subject: `تغيرت كلمة مرور حسابك في ${theme.brandName}`,
+    heading: 'تم تغيير كلمة مرور حسابك',
+    badge: 'تنبيه أمان',
+    recipientName: firstName(user.name),
+    message: `تم تغيير كلمة مرور حسابك في ${theme.brandName} بنجاح باستخدام كود الاستعادة، وتم تسجيل خروجك من جميع الأجهزة الأخرى.\n\nإذا لم تكن أنت من قام بهذا التغيير، يرجى التواصل معنا فورا عبر قنوات الدعم أدناه.`,
+    ctaLabel: theme.waUrl ? 'التواصل مع الدعم عبر واتساب' : '',
+    ctaUrl: theme.waUrl || '',
+    footerNote: `تنبيه أمان تلقائي من ${theme.brandName} لحماية حسابك.`,
+  });
   return mail.send({
     to: user.email,
-    subject: `تغيرت كلمة مرور حسابك في ${s.store_name}`,
-    text: [
-      `أهلا ${firstName(user.name)}،`,
-      '',
-      `غيرنا كلمة مرور حسابك في ${s.store_name} بكود الاستعادة الذي وصلك على بريدك، وسجلنا خروجك من الأجهزة الأخرى.`,
-      'إن لم تكن أنت من غيرها، تواصل معنا فورا على واتساب.',
-      wa || '',
-    ].join('\n'),
+    subject: rendered.subject,
+    text: rendered.text,
+    html: rendered.html,
+    attachments: rendered.attachments,
     kind: 'notice',
     userId: user.id,
   });

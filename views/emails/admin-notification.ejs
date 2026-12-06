@@ -1,70 +1,46 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="x-apple-disable-message-reformatting">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
-<title><%= title %></title>
-<style>
-  body { margin: 0; padding: 0; }
-  a { text-decoration: none; }
-  @media (max-width: 620px) {
-    .card { width: 100% !important; }
-    .px { padding-left: 20px !important; padding-right: 20px !important; }
-    .kv-label { display: block !important; width: 100% !important; padding-bottom: 2px !important; }
-    .kv-val { display: block !important; width: 100% !important; text-align: right !important; padding-top: 0 !important; }
-  }
-</style>
-</head>
-<body style="margin:0;padding:0;background-color:#eef3ff;">
 <%
+  const t = locals.theme || {};
+  const primaryColor = t.primaryColor || '#2f6bff';
+  const fontStack = t.fontStack || "'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+  const brandName = t.brandName || locals.storeName || 'MTS Agency';
   const TONES = {
-    brand:   { bg: '#eef3ff', border: '#c9d8ff', text: '#1b45c4' },
-    success: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46' },
-    warning: { bg: '#fffbeb', border: '#fde68a', text: '#92400e' },
-    danger:  { bg: '#fef2f2', border: '#fecaca', text: '#991b1b' },
-    info:    { bg: '#eff6ff', border: '#bfdbfe', text: '#1e40af' },
+    brand:   { bg: '#eef3ff', border: '#dce6ff', text: '#1b45c4', bar: primaryColor },
+    success: { bg: '#e7f7ef', border: '#a7f3d0', text: '#0d7a48', bar: '#12a160' },
+    warning: { bg: '#fff4dc', border: '#fde68a', text: '#9a5f00', bar: '#d98a05' },
+    danger:  { bg: '#fdecec', border: '#fecaca', text: '#b91c1c', bar: '#e5383b' },
+    info:    { bg: '#e5f4fd', border: '#bae6fd', text: '#0369a1', bar: '#0b8ad6' },
   };
   const pill = TONES[locals.tone] || TONES.brand;
 %>
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;"><%= preheader || heading %></div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef3ff;">
-  <tr>
-    <td align="center" style="padding:32px 12px;">
+<%- include('_layout-head', {
+  theme: t,
+  docTitle: title,
+  preheader: preheader || heading,
+  logoSrc: locals.logoSrc
+}) %>
 
-      <table role="presentation" class="card" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;background-color:#ffffff;border:1px solid #dce6ff;border-radius:18px;">
         <tr>
-          <td style="height:5px;line-height:5px;font-size:0;background-color:#2f6bff;border-radius:18px 18px 0 0;">&nbsp;</td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:28px 32px 4px;">
-            <img src="<%= locals.logoSrc || 'cid:logo@mts' %>" width="112" alt="MTS" style="display:block;width:112px;height:auto;border:0;outline:none;">
-          </td>
-        </tr>
-        <tr>
-          <td class="px" dir="rtl" style="padding:18px 40px 8px;text-align:right;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;color:#0b1530;">
+          <td class="mts-px" dir="rtl" style="padding:26px 36px 8px;text-align:right;font-family:<%- fontStack %>;color:#0b1230;">
             <% if (locals.badge) { %>
             <div style="margin:0 0 12px;">
-              <span style="display:inline-block;background-color:<%= pill.bg %>;border:1px solid <%= pill.border %>;color:<%= pill.text %>;font-size:12px;font-weight:700;line-height:1.4;padding:5px 12px;border-radius:999px;"><%= badge %></span>
+              <span style="display:inline-block;background-color:<%= pill.bg %>;border:1px solid <%= pill.border %>;color:<%= pill.text %>;font-size:12px;font-weight:700;line-height:1.4;padding:5px 13px;border-radius:999px;"><%= badge %></span>
             </div>
             <% } %>
-            <h1 style="margin:0 0 10px;font-size:21px;line-height:1.5;font-weight:700;color:#0b1530;"><%= heading %></h1>
+            <h1 style="margin:0 0 10px;font-size:21px;line-height:1.45;font-weight:700;color:#0b1230;"><%= heading %></h1>
             <% if (locals.intro) { %>
-            <p style="margin:0;font-size:15px;line-height:1.9;color:#334155;"><%= intro %></p>
+            <p style="margin:0;font-size:15px;line-height:1.9;color:#4b5568;"><%= intro %></p>
             <% } %>
           </td>
         </tr>
 
         <% if (Array.isArray(locals.details) && details.length) { %>
         <tr>
-          <td class="px" dir="rtl" style="padding:14px 40px 8px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #dce6ff;border-radius:14px;">
+          <td class="mts-px" dir="rtl" style="padding:14px 36px 8px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f8fc;border:1px solid #dce6ff;border-radius:14px;overflow:hidden;">
               <% details.forEach((row, idx) => { const last = idx === details.length - 1; %>
               <tr>
-                <td class="kv-label" dir="rtl" valign="top" style="padding:11px 16px;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:13px;line-height:1.7;color:#64748b;text-align:right;width:36%;<%= last ? '' : 'border-bottom:1px solid #e2e8f0;' %>"><%= row.label %></td>
-                <td class="kv-val" dir="<%= row.ltr ? 'ltr' : 'rtl' %>" valign="top" style="padding:11px 16px;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:14px;line-height:1.7;font-weight:700;color:<%= row.highlight ? '#1b45c4' : '#0b1530' %>;text-align:<%= row.ltr ? 'left' : 'right' %>;word-break:break-word;<%= last ? '' : 'border-bottom:1px solid #e2e8f0;' %>"><%= row.value %></td>
+                <td class="mts-kv-label" dir="rtl" valign="top" style="padding:11px 16px;font-family:<%- fontStack %>;font-size:13px;line-height:1.7;color:#646d82;text-align:right;width:36%;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.label %></td>
+                <td class="mts-kv-val" dir="<%= row.ltr ? 'ltr' : 'rtl' %>" valign="top" style="padding:11px 16px;font-family:<%- fontStack %>;font-size:14px;line-height:1.7;font-weight:700;color:<%= row.highlight ? primaryColor : '#0b1230' %>;text-align:<%= row.ltr ? 'left' : 'right' %>;word-break:break-word;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.value %></td>
               </tr>
               <% }) %>
             </table>
@@ -74,14 +50,14 @@
 
         <% if (locals.noteText) { %>
         <tr>
-          <td class="px" dir="rtl" style="padding:12px 40px 6px;">
+          <td class="mts-px" dir="rtl" style="padding:12px 36px 6px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td dir="rtl" style="background-color:#eef3ff;border:1px solid #c9d8ff;border-radius:14px;padding:14px 16px;text-align:right;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;">
+                <td dir="rtl" style="background-color:#eef3ff;border:1px solid #dce6ff;border-right:4px solid <%= pill.bar %>;border-radius:14px;padding:14px 16px;text-align:right;font-family:<%- fontStack %>;">
                   <% if (locals.noteTitle) { %>
                   <div style="margin:0 0 6px;font-size:12px;font-weight:700;color:#1b45c4;"><%= noteTitle %></div>
                   <% } %>
-                  <div style="margin:0;font-size:14px;line-height:1.85;color:#0b1530;white-space:pre-line;"><%= noteText %></div>
+                  <div style="margin:0;font-size:14px;line-height:1.85;color:#0b1230;white-space:pre-line;"><%= noteText %></div>
                 </td>
               </tr>
             </table>
@@ -91,43 +67,23 @@
 
         <% if (locals.actionUrl) { %>
         <tr>
-          <td align="center" style="padding:20px 40px 6px;">
-            <a href="<%= actionUrl %>" style="display:inline-block;background-color:#2f6bff;color:#ffffff;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:15px;font-weight:700;line-height:1;padding:14px 28px;border-radius:12px;"><%= locals.actionLabel || 'فتح في لوحة الإدارة' %></a>
+          <td align="center" style="padding:20px 36px 6px;">
+            <a href="<%= actionUrl %>" style="display:inline-block;background-color:<%= primaryColor %>;background-image:linear-gradient(135deg, <%= primaryColor %> 0%, #1b45c4 100%);color:#ffffff;font-family:<%- fontStack %>;font-size:15px;font-weight:700;line-height:1;padding:14px 30px;border-radius:12px;"><%= locals.actionLabel || 'فتح في لوحة الإدارة' %></a>
           </td>
         </tr>
         <% } %>
 
         <tr>
-          <td class="px" dir="rtl" style="padding:20px 40px 30px;">
+          <td class="mts-px" dir="rtl" style="padding:18px 36px 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td dir="rtl" style="background-color:#f8fafc;border:1px solid #eef2f7;border-radius:12px;padding:13px 16px;text-align:right;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:12.5px;line-height:1.85;color:#475569;">
-                  هذا إشعار إداري آلي لمتابعة عمليات المنصة أولا بأول (مرسل إلى مسؤول النظام وإدارة <%= storeName %>).
-                  <% if (locals.timestamp) { %><br>وقت العملية: <b style="color:#0b1530;"><%= timestamp %></b><% } %>
+                <td dir="rtl" style="background-color:#f6f8fc;border:1px solid #e4e8f1;border-radius:12px;padding:12px 16px;text-align:right;font-family:<%- fontStack %>;font-size:12.5px;line-height:1.85;color:#4b5568;">
+                  إشعار إداري آلي لمتابعة عمليات <%= brandName %> أولا بأول (للسوبر آدمن وإدارة المنصة).
+                  <% if (locals.timestamp) { %><br>وقت العملية: <b style="color:#0b1230;"><%= timestamp %></b><% } %>
                 </td>
               </tr>
             </table>
           </td>
         </tr>
-      </table>
 
-      <table role="presentation" class="card" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;">
-        <tr>
-          <td dir="rtl" align="center" style="padding:20px 20px 4px;text-align:center;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;font-size:12px;line-height:1.9;color:#64748b;">
-            <%= storeName %> من MTS Agency، <%= locals.storeAddress || 'جسر السويس، القاهرة، مصر' %>
-            <% if (appUrl || waUrl) { %><br>
-              <% if (appUrl) { %><a href="<%= appUrl %>/seller" style="color:#2457e8;">لوحة الإدارة</a><% } %>
-              <% if (appUrl && waUrl) { %>&nbsp;·&nbsp;<% } %>
-              <% if (appUrl) { %><a href="<%= appUrl %>" style="color:#2457e8;">زيارة الموقع</a><% } %>
-              <% if (appUrl && waUrl) { %>&nbsp;·&nbsp;<% } %>
-              <% if (waUrl) { %><a href="<%= waUrl %>" style="color:#2457e8;">واتساب الدعم</a><% } %>
-            <% } %>
-          </td>
-        </tr>
-      </table>
-
-    </td>
-  </tr>
-</table>
-</body>
-</html>
+<%- include('_layout-foot', { theme: t }) %>

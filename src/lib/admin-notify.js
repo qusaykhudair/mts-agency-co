@@ -9,7 +9,7 @@ const config = require('../config');
 const { all } = require('../db');
 const settings = require('./settings');
 const mail = require('./mail');
-const { waLink } = require('./phone');
+const { getEmailTheme, plainArabic } = require('./email-theme');
 const { fmtDateTime } = require('./format');
 const { isEmail, parseEmailList, clean } = require('./util');
 
@@ -21,28 +21,21 @@ let compiledAdmin = null;
 let compiledCustom = null;
 
 function adminTemplate() {
-  if (!compiledAdmin) compiledAdmin = ejs.compile(fs.readFileSync(ADMIN_TEMPLATE_PATH, 'utf8'));
+  if (!compiledAdmin) compiledAdmin = ejs.compile(fs.readFileSync(ADMIN_TEMPLATE_PATH, 'utf8'), { filename: ADMIN_TEMPLATE_PATH });
   return compiledAdmin;
 }
 
 function customTemplate() {
-  if (!compiledCustom) compiledCustom = ejs.compile(fs.readFileSync(CUSTOM_TEMPLATE_PATH, 'utf8'));
+  if (!compiledCustom) compiledCustom = ejs.compile(fs.readFileSync(CUSTOM_TEMPLATE_PATH, 'utf8'), { filename: CUSTOM_TEMPLATE_PATH });
   return compiledCustom;
 }
 
-// Removes diacritics and em dashes to match the platform's clean Arabic style.
-function plainArabic(text) {
-  return String(text || '')
-    .replace(/[\u064B-\u0652]/g, '')
-    .replace(/\s*—\s*/g, ' - ')
-    .trim();
-}
-
-function absoluteUrl(relOrAbs) {
+function absoluteUrl(relOrAbs, baseUrl) {
   if (!relOrAbs) return '';
   if (/^https?:\/\//i.test(relOrAbs)) return relOrAbs;
-  if (!config.appUrl) return '';
-  return `${config.appUrl}${relOrAbs.startsWith('/') ? '' : '/'}${relOrAbs}`;
+  const origin = baseUrl || config.appUrl;
+  if (!origin) return '';
+  return `${origin}${relOrAbs.startsWith('/') ? '' : '/'}${relOrAbs}`;
 }
 
 /**
@@ -97,8 +90,10 @@ function renderAdminNotification({
   actionLabel = 'فتح في لوحة الإدارة',
   actor = null,
   logoSrc = 'cid:logo@mts',
+  themeOverride = null,
 } = {}) {
-  const s = settings.getAll();
+  const baseTheme = getEmailTheme();
+  const theme = themeOverride ? { ...baseTheme, ...themeOverride } : baseTheme;
   const cleanDetails = (details || [])
     .filter((d) => d && d.label && d.value !== undefined && d.value !== null && String(d.value).trim() !== '')
     .map((d) => ({
@@ -125,14 +120,15 @@ function renderAdminNotification({
     details: cleanDetails,
     noteTitle: plainArabic(noteTitle),
     noteText: plainArabic(noteText),
-    actionUrl: absoluteUrl(actionPath),
+    actionUrl: absoluteUrl(actionPath, theme.websiteUrl),
     actionLabel: plainArabic(actionLabel),
     timestamp: fmtDateTime(new Date()),
-    storeName: s.store_name || 'MTS Store',
-    storeAddress: s.store_address || 'جسر السويس، القاهرة، مصر',
-    appUrl: config.appUrl,
-    waUrl: waLink(s.whatsapp_number),
+    storeName: theme.brandName,
+    storeAddress: theme.address,
+    appUrl: theme.websiteUrl,
+    waUrl: theme.waUrl,
     logoSrc,
+    theme,
   };
 
   const html = adminTemplate()(data);
@@ -143,11 +139,13 @@ function renderAdminNotification({
     data.noteText ? `\n${data.noteTitle ? data.noteTitle + ':\n' : ''}${data.noteText}` : '',
     data.actionUrl ? `\n${data.actionLabel}: ${data.actionUrl}` : '',
     data.timestamp ? `\nالوقت: ${data.timestamp}` : '',
-    `\n${data.storeName} - ${data.storeAddress}`,
+    `\n${theme.brandName} - ${theme.address}`,
+    theme.phoneDisplay ? `واتساب: ${theme.phoneDisplay}` : '',
+    theme.contactEmail ? `البريد: ${theme.contactEmail}` : '',
   ].filter(Boolean);
 
   return {
-    subject: plainArabic(`[${data.storeName}] ${title || heading}`),
+    subject: plainArabic(`[${theme.storeName}] ${title || heading}`),
     html,
     text: textLines.join('\n'),
   };
@@ -212,8 +210,10 @@ function renderCustomMessage({
   footerNote = '',
   senderSignature = '',
   logoSrc = 'cid:logo@mts',
+  themeOverride = null,
 } = {}) {
-  const s = settings.getAll();
+  const baseTheme = getEmailTheme();
+  const theme = themeOverride ? { ...baseTheme, ...themeOverride } : baseTheme;
   const paragraphs = String(message || '')
     .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/)
@@ -228,14 +228,15 @@ function renderCustomMessage({
     recipientName: plainArabic(recipientName),
     paragraphs,
     ctaLabel: plainArabic(ctaLabel),
-    ctaUrl: ctaUrl ? (/^https?:\/\//i.test(ctaUrl) ? ctaUrl : absoluteUrl(ctaUrl) || ctaUrl) : '',
+    ctaUrl: ctaUrl ? (/^https?:\/\//i.test(ctaUrl) ? ctaUrl : absoluteUrl(ctaUrl, theme.websiteUrl) || ctaUrl) : '',
     footerNote: plainArabic(footerNote),
     senderSignature: plainArabic(senderSignature),
-    storeName: s.store_name || 'MTS Store',
-    storeAddress: s.store_address || 'جسر السويس، القاهرة، مصر',
-    appUrl: config.appUrl,
-    waUrl: waLink(s.whatsapp_number),
+    storeName: theme.brandName,
+    storeAddress: theme.address,
+    appUrl: theme.websiteUrl,
+    waUrl: theme.waUrl,
     logoSrc,
+    theme,
   };
 
   const html = customTemplate()(data);
@@ -247,7 +248,9 @@ function renderCustomMessage({
     data.ctaUrl && data.ctaLabel ? `\n${data.ctaLabel}: ${data.ctaUrl}` : '',
     data.footerNote ? `\n${data.footerNote}` : '',
     data.senderSignature || '',
-    `\n${data.storeName} - ${data.storeAddress}`,
+    `\n${theme.brandName} - ${theme.address}`,
+    theme.phoneDisplay ? `واتساب: ${theme.phoneDisplay}` : '',
+    theme.contactEmail ? `البريد: ${theme.contactEmail}` : '',
   ].filter((v) => v !== null && v !== undefined && v !== '');
 
   return {

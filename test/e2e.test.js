@@ -492,7 +492,7 @@ test('changing the base currency re-prices the catalogue', async () => {
 });
 
 test('every dashboard page renders for the admin', async () => {
-  for (const url of ['/seller', '/seller/orders', '/seller/products', '/seller/products/new', `/seller/products/${product.id}/edit`, '/seller/platforms', '/seller/platforms/new', '/seller/categories', '/seller/payment-methods', '/seller/payment-methods/new', `/seller/payment-methods/${bankMethod.id}/edit`, '/seller/currencies', '/seller/content', '/seller/emails', '/seller/users', '/seller/applications', '/seller/reviews', '/seller/settings', '/account', '/account/orders', '/account/subscriptions', '/account/notifications', '/account/profile']) {
+  for (const url of ['/seller', '/seller/orders', '/seller/products', '/seller/products/new', `/seller/products/${product.id}/edit`, '/seller/platforms', '/seller/platforms/new', '/seller/categories', '/seller/payment-methods', '/seller/payment-methods/new', `/seller/payment-methods/${bankMethod.id}/edit`, '/seller/currencies', '/seller/content', '/seller/emails', '/seller/emails/template', '/seller/users', '/seller/applications', '/seller/reviews', '/seller/settings', '/account', '/account/orders', '/account/subscriptions', '/account/notifications', '/account/profile']) {
     const res = await admin.get(url);
     assert.equal(res.status, 200, url);
   }

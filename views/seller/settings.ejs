@@ -226,7 +226,10 @@
       <h2><i class="fa-solid fa-envelope-circle-check"></i> بريد أكواد التأكيد والرسائل</h2>
       <span class="badge badge-<%= { ready: 'success', failed: 'danger', checking: 'muted', off: 'muted', local: 'info' }[m.state] %>"><%= { ready: 'يعمل', failed: 'متوقف', checking: 'قيد الفحص', off: 'غير مضبوط', local: 'تجريبي' }[m.state] %></span>
     </div>
-    <a class="btn btn-soft btn-sm" href="/seller/emails"><i class="fa-solid fa-envelope-open-text"></i> قسم إرسال رسائل البريد</a>
+    <div class="flex flex-wrap gap-8">
+      <a class="btn btn-soft btn-sm" href="/seller/emails/template"><i class="fa-solid fa-palette"></i> تخصيص قالب الإيميل</a>
+      <a class="btn btn-soft btn-sm" href="/seller/emails"><i class="fa-solid fa-envelope-open-text"></i> قسم إرسال رسائل البريد</a>
+    </div>
   </div>
   <div class="card-body stack">
     <% if (m.state === 'ready') { %>

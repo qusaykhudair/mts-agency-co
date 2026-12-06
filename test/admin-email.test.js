@@ -210,10 +210,12 @@ test('new user registration sends styled email notification to Super Admin and a
   assert.ok(superMsg, 'Super Admin must receive email alert for new registration');
   assert.ok(admin2Msg, 'Second Admin must receive email alert for new registration');
 
-  // Verify brand design identity matches verify-code.ejs
+  // Verify brand design identity matches platform palette & shared email layout
   assert.ok(superMsg.html.includes('dir="rtl"'));
-  assert.ok(superMsg.html.includes('#eef3ff'));
+  assert.ok(superMsg.html.includes('#eef1f7'));
+  assert.ok(superMsg.html.includes('#0a1442'));
   assert.ok(superMsg.html.includes('#2f6bff'));
+  assert.ok(superMsg.html.includes('IBM Plex Sans Arabic'));
   assert.ok(superMsg.html.includes('cid:logo@mts'));
   assert.equal(superMsg.attachments[0].cid, 'logo@mts');
   assert.ok(superMsg.html.includes('عميل جديد للاختبار'));
@@ -432,3 +434,119 @@ test('POST /seller/emails/alert-settings validates and updates extra admin alert
   assert.ok(outbox.some((m) => m.to === 'ops@example.com' && m.subject.includes('قسم تجريبي')));
   assert.ok(outbox.some((m) => m.to === 'audit@example.com' && m.subject.includes('قسم تجريبي')));
 });
+
+test('email template customizer allows editing contact details, URLs, colors and font across all emails', async () => {
+  const emailVerify = require('../src/lib/email-verify');
+
+  // 1. Page renders
+  const getRes = await superAdmin.get('/seller/emails/template');
+  assert.equal(getRes.status, 200);
+  const pageHtml = await getRes.text();
+  assert.ok(pageHtml.includes('تخصيص قالب الإيميل وبياناته'));
+  assert.ok(pageHtml.includes('email_phone') && pageHtml.includes('email_contact_email') && pageHtml.includes('email_website_url'));
+  assert.ok(pageHtml.includes('IBM Plex Sans Arabic'));
+
+  // 2. Validation rejects malformed phone, email, website URL and color
+  const invalid = await superAdmin.post('/seller/emails/template', {
+    email_phone: '123',
+    email_contact_email: 'bad-email',
+    email_website_url: 'not a valid url',
+    email_primary_color: 'blue',
+    email_header_bg: '#0a1442',
+    email_font: 'plex',
+  });
+  assert.equal(invalid.status, 422);
+  assert.ok(invalid.body.errors.email_phone);
+  assert.ok(invalid.body.errors.email_contact_email);
+  assert.ok(invalid.body.errors.email_website_url);
+  assert.ok(invalid.body.errors.email_primary_color);
+
+  // 3. Preview endpoint renders all 3 template kinds using live overrides
+  for (const kind of ['custom', 'verify', 'admin_alert']) {
+    const prev = await superAdmin.post('/seller/emails/template/preview', {
+      preview_kind: kind,
+      email_brand_name: 'معاينة حية',
+      email_phone: '+201112223333',
+      email_contact_email: 'preview@mybrand.eg',
+      email_website_url: 'https://mybrand.eg',
+      email_primary_color: '#12a160',
+      email_header_bg: '#070c1f',
+      email_font: 'cairo',
+      email_show_phone: '1',
+      email_show_email: '1',
+      email_show_website: '1',
+    });
+    assert.equal(prev.status, 200, kind);
+    assert.equal(prev.body.ok, true);
+    assert.ok(prev.body.previewHtml.includes('معاينة حية'));
+    assert.ok(prev.body.previewHtml.includes('preview@mybrand.eg'));
+    assert.ok(prev.body.previewHtml.includes('https://mybrand.eg'));
+    assert.ok(prev.body.previewHtml.includes('#12a160'));
+    assert.ok(prev.body.previewHtml.includes('Cairo'));
+  }
+
+  // 4. Save valid custom template settings and verify propagation to OTP, admin alerts, and bulk mail
+  const saveRes = await superAdmin.post('/seller/emails/template', {
+    email_brand_name: 'MTS Digital Egypt',
+    email_brand_tagline: 'اشتراكات رقمية وحلول أعمال',
+    email_phone: '+201112223333',
+    email_contact_email: 'care@mts-egypt.com',
+    email_website_url: 'https://mts-egypt.com',
+    email_address: 'الإسكندرية، مصر',
+    email_footer_text: 'حقوق النشر محفوظة 2026 MTS',
+    email_verify_note: 'تنبيه خاص: لا تشارك رمز التحقق مع أي جهة.',
+    email_primary_color: '#12a160',
+    email_header_bg: '#070c1f',
+    email_font: 'cairo',
+    email_show_phone: '1',
+    email_show_email: '1',
+    email_show_website: '1',
+  });
+  assert.equal(saveRes.status, 200, JSON.stringify(saveRes.body));
+  assert.equal(saveRes.body.ok, true);
+
+  // OTP email reflects updated branding & contact info immediately
+  const otpMsg = await emailVerify.message({ name: 'طارق', email: 'tariq@test.local' }, '918273');
+  assert.ok(otpMsg.html.includes('MTS Digital Egypt'));
+  assert.ok(otpMsg.html.includes('care@mts-egypt.com'));
+  assert.ok(otpMsg.html.includes('https://mts-egypt.com'));
+  assert.ok(otpMsg.html.includes('الإسكندرية، مصر'));
+  assert.ok(otpMsg.html.includes('حقوق النشر محفوظة 2026 MTS'));
+  assert.ok(otpMsg.html.includes('لا تشارك رمز التحقق مع أي جهة'));
+  assert.ok(otpMsg.html.includes('#12a160') && otpMsg.html.includes('#070c1f'));
+  assert.ok(otpMsg.html.includes('Cairo'));
+  assert.ok(otpMsg.html.includes('20 11 12223333') || otpMsg.html.includes('201112223333'));
+  assert.ok(!/[ً-ْ—]/.test(otpMsg.html + otpMsg.text));
+
+  // Admin alert & campaign mail also reflect updated settings
+  outbox.length = 0;
+  await superAdmin.post('/seller/emails/send', {
+    sender_mode: 'platform',
+    manual_emails: 'client.check@example.com',
+    subject: 'اختبار القالب الجديد',
+    message: 'مرحبا بكم في اختبار التصميم المحدث.',
+  });
+  const sentBulk = outbox.find((m) => m.to === 'client.check@example.com');
+  assert.ok(sentBulk);
+  assert.ok(sentBulk.html.includes('MTS Digital Egypt'));
+  assert.ok(sentBulk.html.includes('care@mts-egypt.com'));
+  assert.ok(sentBulk.html.includes('https://mts-egypt.com'));
+  assert.ok(sentBulk.html.includes('#12a160'));
+
+  // Toggling email_show_phone = 0 hides phone link cleanly
+  await superAdmin.post('/seller/emails/template', {
+    email_brand_name: 'MTS Digital Egypt',
+    email_phone: '+201112223333',
+    email_contact_email: 'care@mts-egypt.com',
+    email_website_url: 'https://mts-egypt.com',
+    email_primary_color: '#2f6bff',
+    email_header_bg: '#0a1442',
+    email_font: 'plex',
+    email_show_phone: '0',
+    email_show_email: '1',
+    email_show_website: '1',
+  });
+  const otpHiddenPhone = await emailVerify.message({ name: 'طارق', email: 'tariq@test.local' }, '112233');
+  assert.ok(!otpHiddenPhone.html.includes('201112223333') && !otpHiddenPhone.html.includes('20 11 12223333'));
+});
+

@@ -72,6 +72,21 @@ const DEFAULTS = {
   // Automatic platform event e-mail alerts to Super Admin & Admins ('1' = enabled by default).
   admin_email_notifications: '1',
   admin_alert_emails: '',
+  // Customisable e-mail template branding & contact settings (fall back to store defaults when blank).
+  email_brand_name: 'MTS Agency',
+  email_brand_tagline: 'اشتراكات رقمية وخدمات تصميم وبرمجة',
+  email_website_url: '',
+  email_phone: '',
+  email_contact_email: '',
+  email_address: '',
+  email_footer_text: '',
+  email_primary_color: '#2f6bff',
+  email_header_bg: '#0a1442',
+  email_font: 'plex',
+  email_show_phone: '1',
+  email_show_email: '1',
+  email_show_website: '1',
+  email_verify_note: '',
   // Google Drive copies of the invoices: the folders and the register the store made there (JSON of ids),
   // a random id that marks this store's files, and the last time everything was uploaded.
   drive_folders: '',
