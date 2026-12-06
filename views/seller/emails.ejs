@@ -1,0 +1,260 @@
+<%- include('../partials/top') %>
+
+<div class="page-head flex flex-wrap gap-12 between">
+  <div>
+    <h1><i class="fa-solid fa-envelope-open-text"></i> إرسال رسائل بريد إلكتروني</h1>
+    <p>أرسل رسائل رسمية ومنسقة بهوية المنصة إلى مستخدمي المنصة أو إلى أي عناوين بريد إلكتروني تضاف يدويا.</p>
+  </div>
+  <div class="actions flex gap-8">
+    <a class="btn btn-soft" href="/seller/settings#mail"><i class="fa-solid fa-sliders"></i> إعدادات خادم البريد</a>
+  </div>
+</div>
+
+<% if (mailInfo.state === 'off') { %>
+<div class="alert alert-warning mb-16">
+  <i class="fa-solid fa-triangle-exclamation"></i>
+  <div class="grow">
+    <b>إرسال البريد غير مفعل بعد على الخادم</b>
+    اضبط بيانات Gmail API أو SMTP في إعدادات السيرفر حتى يتم إرسال الرسائل فعليا. يمكنك تجربة التحقق من الإيميلات والمعاينة الآن.
+  </div>
+  <a class="btn btn-soft btn-sm" href="/seller/settings#mail">مراجعة حالة البريد</a>
+</div>
+<% } else if (mailInfo.state === 'failed') { %>
+<div class="alert alert-danger mb-16">
+  <i class="fa-solid fa-circle-exclamation"></i>
+  <div class="grow"><b>يوجد عطل حاليا في الاتصال بخادم البريد</b> راجع التفاصيل في بطاقة البريد بصفحة الإعدادات قبل الإرسال.</div>
+  <a class="btn btn-soft btn-sm" href="/seller/settings#mail">فحص البريد</a>
+</div>
+<% } %>
+
+<div class="dash-grid" style="margin-top:0">
+  <!-- Main Email Composer -->
+  <div class="stack">
+    <form id="bulkEmailForm" method="post" action="/seller/emails/send" data-ajax novalidate class="stack">
+      <!-- 1. Sender Selection -->
+      <section class="card">
+        <div class="card-head flex flex-wrap gap-12 between">
+          <h2><i class="fa-solid fa-paper-plane"></i> حساب الإرسال والهوية</h2>
+          <span class="badge <%= mailInfo.state === 'ready' ? 'badge-success' : mailInfo.state === 'local' ? 'badge-info' : 'badge-muted' %>">
+            <%= mailInfo.from ? mailInfo.from : mailInfo.state === 'local' ? 'وضع التجربة (Outbox)' : 'غير مضبوط' %>
+          </span>
+        </div>
+        <div class="card-body form-grid">
+          <div class="field">
+            <label class="label" for="sender_mode">إرسال الرسالة من خلال</label>
+            <select class="select" id="sender_mode" name="sender_mode">
+              <% senders.forEach((opt) => { %>
+                <option value="<%= opt.key %>" data-desc="<%= opt.desc %>" data-replyto="<%= opt.replyTo %>"><%= opt.label %></option>
+              <% }) %>
+            </select>
+            <span class="help" id="senderDesc"><%= senders[0] ? senders[0].desc : '' %></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Recipients Selection -->
+      <section class="card">
+        <div class="card-head flex flex-wrap gap-12 between">
+          <h2><i class="fa-solid fa-users"></i> المستلمون</h2>
+          <span class="badge badge-brand" id="totalRecipientsBadge">0 مستلم مختار</span>
+        </div>
+        <div class="card-body stack" style="gap:18px">
+          <!-- Platform Users Selection -->
+          <div class="field" data-field="recipients">
+            <div class="flex flex-wrap gap-8 between" style="align-items:center;margin-bottom:8px">
+              <label class="label mb-0">أولا: اختر من مستخدمي المنصة (<%= roleCounts.active %> نشط)</label>
+              <div class="flex flex-wrap gap-6">
+                <button class="btn btn-soft btn-sm" type="button" data-select-role="all">تحديد الكل (<%= roleCounts.active %>)</button>
+                <button class="btn btn-soft btn-sm" type="button" data-select-role="buyer">المشترين (<%= roleCounts.buyer || 0 %>)</button>
+                <button class="btn btn-soft btn-sm" type="button" data-select-role="seller">البائعين (<%= roleCounts.seller || 0 %>)</button>
+                <button class="btn btn-soft btn-sm" type="button" data-select-role="provider">منفذي الخدمات (<%= roleCounts.provider || 0 %>)</button>
+                <button class="btn btn-soft btn-sm" type="button" data-select-role="admin">المدراء (<%= roleCounts.admin || 0 %>)</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-clear-users>إلغاء تحديد الكل</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-8 mb-8">
+              <div class="input-wrap grow" style="min-width:200px">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input class="input input-sm" type="search" id="userFilterSearch" placeholder="ابحث بالاسم أو البريد أو الدور…">
+              </div>
+              <select class="select input-sm" id="userFilterRole" style="width:auto">
+                <option value="">كل الأدوار</option>
+                <% Object.entries(ROLES).forEach(([k, r]) => { %>
+                  <option value="<%= k %>"><%= r.label %> (<%= roleCounts[k] || 0 %>)</option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div id="usersPickList" style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface-2, var(--bg-subtle))">
+              <% users.forEach((u) => { %>
+              <label class="flex gap-12" data-user-row data-name="<%= esc(u.name.toLowerCase()) %>" data-email="<%= esc(u.email.toLowerCase()) %>" data-role="<%= u.role %>" data-blocked="<%= u.is_blocked ? '1' : '0' %>" style="padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;align-items:center;<%= u.is_blocked ? 'opacity:0.55;' : '' %>">
+                <input type="checkbox" name="user_ids" value="<%= u.id %>" data-user-checkbox data-user-email="<%= esc(u.email.toLowerCase()) %>" style="width:17px;height:17px;flex-shrink:0">
+                <div class="grow" style="min-width:0">
+                  <div class="flex gap-6 flex-wrap" style="align-items:center">
+                    <b><%= u.name %></b>
+                    <span class="badge badge-<%= ROLES[u.role].tone %>"><%= ROLES[u.role].label %></span>
+                    <% if (u.is_blocked) { %><span class="badge badge-danger">موقوف</span><% } %>
+                  </div>
+                  <small class="muted" dir="ltr" style="display:block;text-align:right"><%= u.email %><% if (u.wa_e164) { %> · <%= u.wa_e164 %><% } %></small>
+                </div>
+              </label>
+              <% }) %>
+            </div>
+            <label class="switch mt-8" style="font-size:13px">
+              <input type="checkbox" name="include_blocked" id="include_blocked" value="1">
+              <span class="track"></span> تضمين الحسابات الموقوفة إن تم تحديدها
+            </label>
+            <span class="field-error"></span>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:0">
+
+          <!-- Manual Emails Input -->
+          <div class="field">
+            <label class="label" for="manual_emails">ثانيا: إضافة إيميلات يدويا <span class="opt">(اختياري - عدة إيميلات)</span></label>
+            <textarea class="textarea mono" id="manual_emails" name="manual_emails" rows="4" dir="ltr" placeholder="client1@example.com&#10;client2@example.com, partner@company.com" style="text-align:left"></textarea>
+            <div class="flex flex-wrap gap-8 between mt-6" style="align-items:center">
+              <span class="help mb-0">اكتب كل بريد في سطر أو افصل بينها بفاصلة (,) أو مسافة. يتم فحص صحة كل بريد تلقائيا ومنع التكرار.</span>
+              <span class="badge badge-muted" id="manualValidationBadge">لم تدخل إيميلات يدوية</span>
+            </div>
+            <div id="manualInvalidList" class="alert alert-danger mt-8" hidden>
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <div class="grow"><b>عناوين بريد غير صالحة:</b> <span id="manualInvalidText" dir="ltr"></span></div>
+            </div>
+            <span class="field-error"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Message Composition -->
+      <section class="card">
+        <div class="card-head flex flex-wrap gap-12 between">
+          <h2><i class="fa-solid fa-pen-nib"></i> محتوى وتصميم الرسالة</h2>
+          <span class="badge badge-muted">نفس هوية بريد MTS</span>
+        </div>
+        <div class="card-body form-grid cols-2">
+          <div class="field span-2">
+            <label class="label" for="email_subject">عنوان الرسالة (Subject)</label>
+            <input class="input" id="email_subject" name="subject" maxlength="200" placeholder="مثال: عرض خاص من MTS Agency لعملائنا الكرام" required>
+            <span class="field-error"></span>
+          </div>
+          <div class="field">
+            <label class="label" for="email_heading">العنوان الرئيسي داخل البطاقة <span class="opt">(اختياري)</span></label>
+            <input class="input" id="email_heading" name="heading" maxlength="200" placeholder="يستخدم عنوان الرسالة افتراضيا إن تركته فارغا">
+          </div>
+          <div class="field">
+            <label class="label" for="email_badge">شارة أعلى الرسالة <span class="opt">(اختياري)</span></label>
+            <input class="input" id="email_badge" name="badge" maxlength="60" placeholder="مثال: إعلان هام / عرض خاص / تحديث جديد">
+          </div>
+          <div class="field span-2">
+            <label class="label" for="email_message">نص الرسالة</label>
+            <textarea class="textarea" id="email_message" name="message" rows="7" maxlength="10000" placeholder="اكتب رسالتك هنا...&#10;&#10;يمكنك كتابة {name} لإدراج اسم المستلم تلقائيا إذا كان مسجلا في المنصة." required></textarea>
+            <span class="help">يدعم تقسيم الفقرات (سطر فارغ بين الفقرتين) والمتغير <code class="mono" dir="ltr">{name}</code> لإدراج اسم العميل تلقائيا.</span>
+            <span class="field-error"></span>
+          </div>
+          <div class="field">
+            <label class="label" for="cta_label">نص زر الإجراء <span class="opt">(اختياري)</span></label>
+            <input class="input" id="cta_label" name="cta_label" maxlength="60" placeholder="مثال: تصفح العروض الآن">
+          </div>
+          <div class="field">
+            <label class="label" for="cta_url">رابط زر الإجراء <span class="opt">(اختياري)</span></label>
+            <input class="input" id="cta_url" name="cta_url" dir="ltr" placeholder="/store أو https://...">
+            <span class="field-error"></span>
+          </div>
+          <div class="field span-2">
+            <label class="label" for="footer_note">ملاحظة ختامية داخل البطاقة <span class="opt">(اختياري)</span></label>
+            <input class="input" id="footer_note" name="footer_note" maxlength="500" placeholder="تترك ملاحظة افتراضية لطيفة للتواصل مع الإدارة إن تركته فارغا">
+          </div>
+        </div>
+        <div class="card-foot flex flex-wrap gap-12 between">
+          <button class="btn btn-soft" type="button" id="previewEmailBtn"><i class="fa-solid fa-eye"></i> معاينة تصميم الرسالة</button>
+          <button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-paper-plane"></i> إرسال الرسائل الآن</button>
+        </div>
+      </section>
+    </form>
+
+    <!-- Preview Card (populated via AJAX) -->
+    <section class="card" id="previewCard" hidden>
+      <div class="card-head flex flex-wrap gap-12 between">
+        <h2><i class="fa-solid fa-magnifying-glass"></i> معاينة شكل الرسالة المرسلة</h2>
+        <button class="btn btn-ghost btn-sm" type="button" id="closePreviewBtn"><i class="fa-solid fa-xmark"></i> إغلاق</button>
+      </div>
+      <div class="card-body" id="previewMount" style="padding:0;overflow:hidden;border-radius:0 0 var(--radius) var(--radius)"></div>
+    </section>
+  </div>
+
+  <!-- Right Column: Automatic Admin Notifications Settings & Recent Log -->
+  <div class="stack">
+    <section class="card">
+      <div class="card-head flex flex-wrap gap-12 between">
+        <h2><i class="fa-solid fa-bell"></i> إشعارات الإدارة التلقائية</h2>
+        <span class="badge <%= s.admin_email_notifications !== '0' ? 'badge-success' : 'badge-muted' %>"><%= s.admin_email_notifications !== '0' ? 'مفعلة' : 'موقفة' %></span>
+      </div>
+      <form class="card-body stack" method="post" action="/seller/emails/alert-settings" data-ajax novalidate>
+        <p class="help mb-0">عند أي عملية في المنصة (تسجيل حساب جديد، طلب شراء، طلب خدمة، تقييم، فاتورة، طلب بائع، تعديلات الإدارة...) تصل رسالة بريد إلكتروني تلقائية بالتفاصيل إلى كافة المدراء والسوبر آدمن.</p>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" name="admin_email_notifications" value="1"<%= s.admin_email_notifications !== '0' ? ' checked' : '' %>>
+            <span class="track"></span> تفعيل الإشعارات البريدية التلقائية للإدارة
+          </label>
+        </div>
+
+        <div class="kv">
+          <div class="kv-row"><span>المستلمون الحاليون</span><span><b><%= alertRecipients.length %></b> بريد</span></div>
+          <% alertRecipients.forEach((r) => { %>
+          <div class="kv-row">
+            <span><%= r.name %><% if (r.isSuperAdmin) { %> <small class="badge badge-brand">سوبر آدمن</small><% } %></span>
+            <span dir="ltr" class="mono small"><%= r.email %></span>
+          </div>
+          <% }) %>
+        </div>
+
+        <div class="field">
+          <label class="label" for="admin_alert_emails">إيميلات إضافية لاستلام الإشعارات <span class="opt">(اختياري)</span></label>
+          <textarea class="textarea mono" id="admin_alert_emails" name="admin_alert_emails" rows="2" dir="ltr" placeholder="manager@example.com"><%= s.admin_alert_emails || '' %></textarea>
+          <span class="help">تضاف بجانب بريد السوبر آدمن وبريد جميع المدراء المسجلين.</span>
+          <span class="field-error"></span>
+        </div>
+
+        <button class="btn btn-soft btn-block" type="submit"><i class="fa-solid fa-floppy-disk"></i> حفظ إعدادات التنبيهات</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2><i class="fa-solid fa-clock-rotate-left"></i> سجل رسائل البريد الأخيرة</h2>
+      </div>
+      <div class="card-body">
+        <% if (mailInfo.recent.length) { %>
+        <div class="table-wrap">
+          <table class="table responsive">
+            <thead><tr><th>الوقت</th><th>المستلم</th><th>الموضوع / النوع</th><th>الحالة</th></tr></thead>
+            <tbody>
+              <% mailInfo.recent.forEach((r) => { %>
+              <tr>
+                <td data-label="الوقت" class="nowrap"><%= timeAgo(r.created_at) %></td>
+                <td data-label="المستلم"><bdi dir="ltr"><%= r.to_email %></bdi></td>
+                <td data-label="النوع">
+                  <% if (r.subject) { %><b style="display:block;font-size:13px"><%= r.subject %></b><% } %>
+                  <small class="muted"><%= ({ code: 'كود تأكيد', reset: 'كود استعادة', test: 'رسالة تجربة', backup: 'نسخة احتياطية', notice: 'تنبيه أمان', admin_alert: 'إشعار إداري آلي', campaign: 'رسالة بريد إدارية' })[r.kind] || r.kind %></small>
+                </td>
+                <td data-label="الحالة">
+                  <% if (r.ok) { %><span class="badge badge-success">أرسلت</span>
+                  <% } else { %><span class="badge badge-danger" title="<%= r.error %>">فشل</span><% } %>
+                </td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <% } else { %>
+        <p class="help mb-0">لم ترسل أي رسائل بريد مسجلة حتى الآن.</p>
+        <% } %>
+      </div>
+    </section>
+  </div>
+</div>
+
+<%- include('../partials/bottom') %>

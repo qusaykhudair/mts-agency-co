@@ -48,8 +48,53 @@ const lines = (value, max = 40) =>
     .filter(Boolean)
     .slice(0, max);
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const isEmail = (s) => EMAIL_RE.test(str(s)) && str(s).length <= 254;
+const EMAIL_RE = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+function isEmail(s) {
+  const v = str(s).trim();
+  if (!v || v.length > 254 || v.includes('..') || v.startsWith('.') || v.includes('.@') || v.includes('@.')) return false;
+  const at = v.indexOf('@');
+  if (at < 1 || at > 64) return false;
+  return EMAIL_RE.test(v);
+}
+
+/**
+ * Parses comma, semicolon, whitespace, or newline separated e-mail inputs (including "Name <a@b.com>" tokens),
+ * returning unique lowercased valid addresses alongside any rejected tokens.
+ */
+function parseEmailList(raw) {
+  const input = str(raw).replace(/\r\n?/g, '\n').trim();
+  if (!input) return { valid: [], invalid: [], duplicates: 0 };
+  const tokens = input
+    .split(/[\n,;]+/)
+    .flatMap((chunk) => {
+      const c = chunk.trim();
+      if (!c) return [];
+      // Keep "Display Name <email@domain>" intact as one token before splitting whitespace-separated addresses.
+      if (/<[^>]+>/.test(c) && (c.match(/@/g) || []).length === 1) return [c];
+      return c.split(/\s+/).filter(Boolean);
+    });
+  const seen = new Set();
+  const valid = [];
+  const invalid = [];
+  let duplicates = 0;
+  for (const token of tokens) {
+    let address = token.trim().replace(/^["']+|["']+$/g, '');
+    const angled = /<([^<>]+)>\s*$/.exec(address);
+    if (angled) address = angled[1].trim();
+    const lower = address.toLowerCase();
+    if (!isEmail(lower)) {
+      invalid.push(token.slice(0, 80));
+      continue;
+    }
+    if (seen.has(lower)) {
+      duplicates++;
+      continue;
+    }
+    seen.add(lower);
+    valid.push(lower);
+  }
+  return { valid, invalid, duplicates };
+}
 
 function int(value, { min = -Infinity, max = Infinity, fallback = null } = {}) {
   const n = Number.parseInt(toLatinDigits(str(value)), 10);
@@ -88,4 +133,4 @@ function urls(value, max = 10) {
   return { links };
 }
 
-module.exports = { str, safeNext, clean, cleanText, lines, isEmail, int, bool, pick, color, icon, urls, toLatinDigits };
+module.exports = { str, safeNext, clean, cleanText, lines, isEmail, parseEmailList, int, bool, pick, color, icon, urls, toLatinDigits };

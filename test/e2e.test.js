@@ -492,7 +492,7 @@ test('changing the base currency re-prices the catalogue', async () => {
 });
 
 test('every dashboard page renders for the admin', async () => {
-  for (const url of ['/seller', '/seller/orders', '/seller/products', '/seller/products/new', `/seller/products/${product.id}/edit`, '/seller/platforms', '/seller/platforms/new', '/seller/categories', '/seller/payment-methods', '/seller/payment-methods/new', `/seller/payment-methods/${bankMethod.id}/edit`, '/seller/currencies', '/seller/content', '/seller/users', '/seller/applications', '/seller/reviews', '/seller/settings', '/account', '/account/orders', '/account/subscriptions', '/account/notifications', '/account/profile']) {
+  for (const url of ['/seller', '/seller/orders', '/seller/products', '/seller/products/new', `/seller/products/${product.id}/edit`, '/seller/platforms', '/seller/platforms/new', '/seller/categories', '/seller/payment-methods', '/seller/payment-methods/new', `/seller/payment-methods/${bankMethod.id}/edit`, '/seller/currencies', '/seller/content', '/seller/emails', '/seller/users', '/seller/applications', '/seller/reviews', '/seller/settings', '/account', '/account/orders', '/account/subscriptions', '/account/notifications', '/account/profile']) {
     const res = await admin.get(url);
     assert.equal(res.status, 200, url);
   }
@@ -1425,6 +1425,8 @@ test('the Gmail check finds a disabled API or a missing permission without sendi
 test('codes go out through Gmail, are logged, and a refusal switches verification off until Gmail works again', async () => {
   const mail = require('../src/lib/mail');
   const g = fakeGmail();
+  // Keep admin alerts paused while asserting exact mock call counts for the user verification-code flow.
+  settings.set({ admin_email_notifications: '0' });
   try {
     await mail.check();
     assert.equal(mail.isConfigured(), true);
@@ -1475,6 +1477,7 @@ test('codes go out through Gmail, are logged, and a refusal switches verificatio
     g.mode = 'ok';
     assert.equal(await mail.check(), 'gmail');
   } finally {
+    settings.set({ admin_email_notifications: '1' });
     g.restore();
   }
 });
@@ -1482,6 +1485,7 @@ test('codes go out through Gmail, are logged, and a refusal switches verificatio
 test('a sign-up right after start-up waits for the first mail check instead of skipping the code', async () => {
   const mail = require('../src/lib/mail');
   const g = fakeGmail();
+  settings.set({ admin_email_notifications: '0' });
   try {
     g.delay = 300;
     mail.startChecks();
@@ -1490,6 +1494,7 @@ test('a sign-up right after start-up waits for the first mail check instead of s
     assert.match(res.body.redirect, /^\/auth\/verify-email/, 'the code is asked for once the check has passed');
     assert.equal(g.sent.length, 1);
   } finally {
+    settings.set({ admin_email_notifications: '1' });
     g.restore();
   }
 });

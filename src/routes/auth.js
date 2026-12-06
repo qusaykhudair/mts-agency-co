@@ -10,6 +10,7 @@ const emailVerify = require('../lib/email-verify');
 const googleLogin = require('../lib/google-login');
 const passwordReset = require('../lib/password-reset');
 const mail = require('../lib/mail');
+const { notifyAdmins } = require('../lib/admin-notify');
 const { str, safeNext, clean, isEmail, bool } = require('../lib/util');
 const { requireAuth } = require('../middleware');
 const { limiter } = require('../lib/limits');
@@ -119,11 +120,44 @@ router.post('/register', registerLimiter, async (req, res) => {
   }
   startSession(req, res, userId);
   const user = get('SELECT * FROM users WHERE id = ?', userId);
-  if (await emailVerify.requiredNow(user)) {
+  const needVerify = await emailVerify.requiredNow(user);
+  if (needVerify) {
     const sent = await emailVerify.sendCode(user, { force: true });
     if (!sent.ok) req.flash('error', sent.message);
+    notifyAdmins({
+      title: `تسجيل حساب جديد: ${name}`,
+      badge: 'حساب جديد',
+      tone: 'success',
+      heading: 'تم إنشاء حساب جديد في المنصة',
+      intro: `سجل مستخدم جديد (${name}) حسابا جديدا في المنصة عبر البريد الإلكتروني.`,
+      details: [
+        { label: 'الاسم الكامل', value: name, highlight: true },
+        { label: 'البريد الإلكتروني', value: email, ltr: true },
+        { label: 'رقم الواتساب', value: wa.e164, ltr: true },
+        { label: 'طريقة التسجيل', value: 'البريد الإلكتروني وكلمة المرور' },
+        { label: 'حالة البريد', value: 'بانتظار تأكيد الكود (OTP)' },
+      ],
+      actionPath: `/seller/users/${userId}`,
+      actionLabel: 'عرض ملف المستخدم',
+    });
     return res.reply({ ok: true, message: sent.ok ? 'أرسلنا كود التأكيد إلى بريدك' : null, redirect: verifyUrl(next || '/store') });
   }
+  notifyAdmins({
+    title: `تسجيل حساب جديد: ${name}`,
+    badge: 'حساب جديد',
+    tone: 'success',
+    heading: 'تم إنشاء حساب جديد في المنصة',
+    intro: `سجل مستخدم جديد (${name}) حسابا جديدا في المنصة عبر البريد الإلكتروني.`,
+    details: [
+      { label: 'الاسم الكامل', value: name, highlight: true },
+      { label: 'البريد الإلكتروني', value: email, ltr: true },
+      { label: 'رقم الواتساب', value: wa.e164, ltr: true },
+      { label: 'طريقة التسجيل', value: 'البريد الإلكتروني وكلمة المرور' },
+      { label: 'حالة البريد', value: 'مفعل مباشرة' },
+    ],
+    actionPath: `/seller/users/${userId}`,
+    actionLabel: 'عرض ملف المستخدم',
+  });
   res.reply({ ok: true, message: `أهلا بك يا ${firstName(name)}، حسابك جاهز`, redirect: next || '/store' });
 });
 
@@ -146,6 +180,20 @@ router.post('/auth/verify-email', requireAuth, verifyLimiter, async (req, res) =
   if (!(await emailVerify.requiredNow(req.user))) return res.reply({ ok: true, redirect: next || homeFor(req.user) });
   const result = emailVerify.verify(req.user, req.body.code);
   if (!result.ok) return res.reply({ ok: false, message: result.message, errors: { code: result.message } });
+  notifyAdmins({
+    title: `تأكيد البريد الإلكتروني: ${req.user.name}`,
+    badge: 'تأكيد حساب',
+    tone: 'info',
+    heading: 'أكد مستخدم بريده الإلكتروني بنجاح',
+    intro: `أدخل المستخدم ${req.user.name} كود التحقق وتم تفعيل بريده الإلكتروني على المنصة.`,
+    details: [
+      { label: 'الاسم', value: req.user.name, highlight: true },
+      { label: 'البريد الإلكتروني', value: req.user.email, ltr: true },
+      { label: 'رقم الواتساب', value: req.user.wa_e164 || 'غير مضاف', ltr: Boolean(req.user.wa_e164) },
+    ],
+    actionPath: `/seller/users/${req.user.id}`,
+    actionLabel: 'عرض ملف المستخدم',
+  });
   res.reply({ ok: true, message: `تم تأكيد بريدك، أهلا بك يا ${firstName(req.user.name)}`, redirect: next || homeFor(req.user) });
 });
 
@@ -229,6 +277,24 @@ function finishGoogleSignIn(req, res, payload, next) {
   const result = resolveGoogleUser(payload);
   if (result.error) return res.reply({ ok: false, message: result.error });
   const user = result.user;
+
+  if (result.created) {
+    notifyAdmins({
+      title: `تسجيل حساب جديد عبر Google: ${user.name}`,
+      badge: 'حساب جديد (Google)',
+      tone: 'success',
+      heading: 'تم إنشاء حساب جديد عبر Google',
+      intro: `سجل مستخدم جديد (${user.name}) حسابا في المنصة باستخدام تسجيل الدخول عبر Google.`,
+      details: [
+        { label: 'الاسم', value: user.name, highlight: true },
+        { label: 'البريد الإلكتروني', value: user.email, ltr: true },
+        { label: 'طريقة التسجيل', value: 'Google (بريد موثق)' },
+        { label: 'رقم الواتساب', value: user.wa_e164 || 'بانتظار إكمال الرقم', ltr: Boolean(user.wa_e164) },
+      ],
+      actionPath: `/seller/users/${user.id}`,
+      actionLabel: 'عرض ملف المستخدم',
+    });
+  }
 
   startSession(req, res, user.id);
   if (!user.wa_e164) {
@@ -316,6 +382,20 @@ router.post('/auth/complete-profile', requireAuth, (req, res) => {
   if (wa.error) errors.wa_number = wa.error;
   if (Object.keys(errors).length) return res.reply({ ok: false, errors });
   run('UPDATE users SET name = ?, wa_country = ?, wa_dial = ?, wa_number = ?, wa_e164 = ? WHERE id = ?', name, wa.country, wa.dial, wa.number, wa.e164, req.user.id);
+  notifyAdmins({
+    title: `إكمال بيانات الحساب: ${name}`,
+    badge: 'تحديث بيانات',
+    tone: 'info',
+    heading: 'أكمل مستخدم بيانات حسابه وأضاف رقم الواتساب',
+    intro: `أضاف المستخدم ${name} رقم الواتساب الخاص به لإكمال بيانات الحساب.`,
+    details: [
+      { label: 'الاسم', value: name, highlight: true },
+      { label: 'البريد الإلكتروني', value: req.user.email, ltr: true },
+      { label: 'رقم الواتساب', value: wa.e164, ltr: true },
+    ],
+    actionPath: `/seller/users/${req.user.id}`,
+    actionLabel: 'عرض ملف المستخدم',
+  });
   res.reply({ ok: true, message: 'حفظنا بياناتك، أهلا بك في المتجر', redirect: safeNext(req.body.next, homeFor(req.user)) });
 });
 

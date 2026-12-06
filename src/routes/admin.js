@@ -9,6 +9,7 @@ const money = require('../lib/money');
 const settings = require('../lib/settings');
 const orders = require('../lib/orders');
 const { notify } = require('../lib/notify');
+const { notifyAdmins } = require('../lib/admin-notify');
 const { hashPassword, endAllSessions } = require('../lib/auth');
 const { fromInternational } = require('../lib/phone');
 const { slugify, parseJson, ROLES, fmtDate, zonedLocal, zonedLocalToUtc } = require('../lib/format');
@@ -17,7 +18,7 @@ const emailVerify = require('../lib/email-verify');
 const fees = require('../lib/seller-fees');
 const { mountRequestRoutes } = require('./team');
 const { imageUpload, publicUrl, removePublic, discard } = require('../lib/uploads');
-const { str, clean, cleanText, lines, int, bool, color, icon, isEmail, pick } = require('../lib/util');
+const { str, clean, cleanText, lines, int, bool, color, icon, isEmail, parseEmailList, pick } = require('../lib/util');
 const { paginate, requireAdmin } = require('../middleware');
 
 const router = express.Router();
@@ -119,6 +120,20 @@ function savePlatform(req, res, existing) {
   }
   if (req.file) req.file.kept = true;
   if (oldLogo && oldLogo !== logo) removePublic(oldLogo);
+  notifyAdmins({
+    title: `${existing ? 'تعديل منصة' : 'إضافة منصة جديدة'}: ${name}`,
+    badge: 'إدارة المنصات',
+    tone: 'info',
+    heading: existing ? `تم تعديل المنصة «${name}»` : `تمت إضافة منصة جديدة «${name}»`,
+    intro: `${req.user.name} ${existing ? 'حدث بيانات المنصة' : 'أضاف منصة جديدة في المتجر'}.`,
+    details: [
+      { label: 'اسم المنصة', value: name, highlight: true },
+      { label: 'الحالة', value: v[9] ? 'مفعلة' : 'مخفية' },
+    ],
+    actor: req.user,
+    actionPath: '/seller/platforms',
+    actionLabel: 'إدارة المنصات',
+  });
   res.reply({ ok: true, message: existing ? 'تم حفظ المنصة' : 'تمت إضافة المنصة', redirect: '/seller/platforms' });
 }
 
@@ -169,6 +184,17 @@ router.post('/categories', (req, res) => {
   const v = [name, uniqueSlug('categories', clean(b.slug, 60) || name, existing && existing.id), icon(b.icon, 'fa-solid fa-layer-group'), cleanText(b.description, 400) || null, int(b.sort_order, { min: 0, max: 9999, fallback: 0 }), bool(b.is_active) ? 1 : 0];
   if (existing) run('UPDATE categories SET name = ?, slug = ?, icon = ?, description = ?, sort_order = ?, is_active = ? WHERE id = ?', ...v, existing.id);
   else run('INSERT INTO categories (name, slug, icon, description, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)', ...v);
+  notifyAdmins({
+    title: `${existing ? 'تعديل قسم' : 'إضافة قسم جديد'}: ${name}`,
+    badge: 'إدارة الأقسام',
+    tone: 'info',
+    heading: existing ? `تم تعديل القسم «${name}»` : `تمت إضافة قسم جديد «${name}»`,
+    intro: `${req.user.name} ${existing ? 'حدث القسم' : 'أضاف قسما جديدا'}.`,
+    details: [{ label: 'اسم القسم', value: name, highlight: true }],
+    actor: req.user,
+    actionPath: '/seller/categories',
+    actionLabel: 'إدارة الأقسام',
+  });
   res.reply({ ok: true, message: existing ? 'تم حفظ القسم' : 'تمت إضافة القسم', redirect: '/seller/categories' });
 });
 
@@ -264,6 +290,21 @@ function saveMethod(req, res, existing) {
   }
   if (req.file) req.file.kept = true;
   if (oldLogo && oldLogo !== logo) removePublic(oldLogo);
+  notifyAdmins({
+    title: `${existing ? 'تعديل طريقة دفع' : 'إضافة طريقة دفع'}: ${name}`,
+    badge: 'طرق الدفع',
+    tone: 'info',
+    heading: existing ? `تم تعديل طريقة الدفع «${name}»` : `تمت إضافة طريقة دفع جديدة «${name}»`,
+    intro: `${req.user.name} ${existing ? 'حدث إعدادات طريقة الدفع' : 'أضاف طريقة دفع جديدة'}.`,
+    details: [
+      { label: 'طريقة الدفع', value: name, highlight: true },
+      { label: 'العملة', value: currency.code, ltr: true },
+      { label: 'الحالة', value: v[10] ? 'مفعلة' : 'موقفة' },
+    ],
+    actor: req.user,
+    actionPath: '/seller/payment-methods',
+    actionLabel: 'إدارة طرق الدفع',
+  });
   res.reply({ ok: true, message: existing ? 'تم حفظ طريقة الدفع' : 'تمت إضافة طريقة الدفع', redirect: '/seller/payment-methods' });
 }
 
@@ -360,6 +401,21 @@ router.post('/currencies/add', (req, res) => {
     int(req.body.decimals, { min: 0, max: 2, fallback: 2 }),
   );
   money.load();
+  notifyAdmins({
+    title: `إضافة عملة جديدة: ${code}`,
+    badge: 'العملات',
+    tone: 'info',
+    heading: `تمت إضافة العملة ${clean(req.body.name, 40)} (${code})`,
+    intro: `أضاف ${req.user.name} عملة جديدة إلى المتجر.`,
+    details: [
+      { label: 'رمز العملة', value: code, ltr: true, highlight: true },
+      { label: 'الاسم', value: clean(req.body.name, 40) },
+      { label: 'سعر الصرف', value: String(rate), ltr: true },
+    ],
+    actor: req.user,
+    actionPath: '/seller/currencies',
+    actionLabel: 'إدارة العملات',
+  });
   res.reply({ ok: true, message: 'تمت إضافة العملة', reload: true });
 });
 
@@ -400,6 +456,17 @@ router.post('/currencies/:code/make-base', (req, res) => {
     run('UPDATE currencies SET is_base = CASE WHEN code = ? THEN 1 ELSE 0 END, rate = CASE WHEN code = ? THEN 1 ELSE rate END, is_active = CASE WHEN code = ? THEN 1 ELSE is_active END', target.code, target.code, target.code);
   });
   money.load();
+  notifyAdmins({
+    title: `تغيير العملة الأساسية إلى ${target.code}`,
+    badge: 'العملات',
+    tone: 'warning',
+    heading: `أصبحت ${target.name} العملة الأساسية للمنصة`,
+    intro: `حول ${req.user.name} العملة الأساسية وإعادة تسعير الكتالوج إلى ${target.name}.`,
+    details: [{ label: 'العملة الأساسية الجديدة', value: `${target.name} (${target.code})`, highlight: true }],
+    actor: req.user,
+    actionPath: '/seller/currencies',
+    actionLabel: 'إدارة العملات',
+  });
   res.reply({ ok: true, message: `أصبحت ${target.name} العملة الأساسية وتم تحويل جميع الأسعار إليها`, reload: true });
 });
 
@@ -497,6 +564,22 @@ router.post('/users/:id/role', (req, res) => {
       icon: 'fa-solid fa-user-shield',
       tone: 'brand',
     });
+    notifyAdmins({
+      title: `تغيير صلاحية مستخدم: ${u.name}`,
+      badge: 'الصلاحيات',
+      tone: 'warning',
+      heading: `تم تغيير صلاحية الحساب إلى «${ROLES[role].label}»`,
+      intro: `غير ${req.user.name} صلاحية المستخدم ${u.name}.`,
+      details: [
+        { label: 'المستخدم', value: u.name, highlight: true },
+        { label: 'البريد', value: u.email, ltr: true },
+        { label: 'الصلاحية السابقة', value: ROLES[u.role].label },
+        { label: 'الصلاحية الجديدة', value: ROLES[role].label },
+      ],
+      actor: req.user,
+      actionPath: `/seller/users/${u.id}`,
+      actionLabel: 'ملف المستخدم',
+    });
   }
   res.reply({ ok: true, message: 'تم تحديث صلاحيات المستخدم', reload: true });
 });
@@ -507,6 +590,20 @@ router.post('/users/:id/block', (req, res) => {
   if (!u.is_blocked && u.role === 'admin' && adminCount() <= 1) return res.reply({ ok: false, message: 'لا يمكن إيقاف آخر مدير' });
   run('UPDATE users SET is_blocked = 1 - is_blocked WHERE id = ?', u.id);
   if (!u.is_blocked) endAllSessions(u.id);
+  notifyAdmins({
+    title: `${u.is_blocked ? 'تفعيل حساب' : 'إيقاف حساب'}: ${u.name}`,
+    badge: 'أمان الحساب',
+    tone: u.is_blocked ? 'success' : 'danger',
+    heading: u.is_blocked ? `تمت إعادة تفعيل حساب ${u.name}` : `تم إيقاف حساب ${u.name}`,
+    intro: `${req.user.name} ${u.is_blocked ? 'أعاد تفعيل الحساب' : 'أوقف الحساب وسجل خروجه'}.`,
+    details: [
+      { label: 'المستخدم', value: u.name, highlight: true },
+      { label: 'البريد', value: u.email, ltr: true },
+    ],
+    actor: req.user,
+    actionPath: `/seller/users/${u.id}`,
+    actionLabel: 'ملف المستخدم',
+  });
   res.reply({ ok: true, message: u.is_blocked ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب وتسجيل خروجه', reload: true });
 });
 
@@ -599,6 +696,25 @@ router.post('/applications/:id/:decision', (req, res) => {
     link: approve ? '/seller' : '/account/become-seller',
     icon: approve ? 'fa-solid fa-store' : 'fa-solid fa-circle-xmark',
     tone: approve ? 'success' : 'danger',
+  });
+  const applicant = get('SELECT name, email FROM users WHERE id = ?', a.user_id) || {};
+  notifyAdmins({
+    title: `${approve ? 'قبول طلب بائع' : 'رفض طلب بائع'}: ${a.store_name}`,
+    badge: 'طلبات البائعين',
+    tone: approve ? 'success' : 'danger',
+    heading: approve ? `تمت الموافقة على طلب البائع «${a.store_name}»` : `تم رفض طلب البائع «${a.store_name}»`,
+    intro: `راجع ${req.user.name} طلب الانضمام كبائع واتخذ قرارا بشأنه.`,
+    details: [
+      { label: 'المتجر', value: a.store_name, highlight: true },
+      { label: 'مقدم الطلب', value: applicant.name || String(a.user_id) },
+      applicant.email ? { label: 'البريد', value: applicant.email, ltr: true } : null,
+      { label: 'القرار', value: approve ? 'موافقة وتفعيل البائع' : 'مرفوض' },
+    ],
+    noteTitle: note ? 'ملاحظة الإدارة' : null,
+    noteText: note || null,
+    actor: req.user,
+    actionPath: '/seller/applications',
+    actionLabel: 'طلبات البائعين',
   });
   res.reply({ ok: true, message: approve ? 'تمت الموافقة وتفعيل صلاحيات البائع' : 'تم رفض الطلب', reload: true });
 });
@@ -721,6 +837,17 @@ router.post('/services', (req, res) => {
   ];
   if (existing) run('UPDATE services SET name = ?, slug = ?, icon = ?, summary = ?, brief_hint = ?, sort_order = ?, is_active = ? WHERE id = ?', ...v, existing.id);
   else run('INSERT INTO services (name, slug, icon, summary, brief_hint, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)', ...v);
+  notifyAdmins({
+    title: `${existing ? 'تعديل خدمة' : 'إضافة خدمة جديدة'}: ${name}`,
+    badge: 'خدمات الوكالة',
+    tone: 'info',
+    heading: existing ? `تم تحديث الخدمة «${name}»` : `تمت إضافة خدمة جديدة «${name}»`,
+    intro: `${req.user.name} ${existing ? 'حدث بيانات الخدمة' : 'أضاف خدمة وكالة جديدة'}.`,
+    details: [{ label: 'اسم الخدمة', value: name, highlight: true }],
+    actor: req.user,
+    actionPath: '/seller/services',
+    actionLabel: 'إدارة الخدمات',
+  });
   res.reply({ ok: true, message: existing ? 'تم حفظ الخدمة' : 'تمت إضافة الخدمة', redirect: '/seller/services' });
 });
 
@@ -858,6 +985,17 @@ router.post('/content', (req, res) => {
   }
 
   settings.set(updates);
+  notifyAdmins({
+    title: 'تحديث نصوص الموقع',
+    badge: 'محتوى الموقع',
+    tone: 'info',
+    heading: 'تم تحديث نصوص ومحتوى الموقع',
+    intro: `حفظ ${req.user.name} تعديلات على نصوص الموقع من لوحة التحكم.`,
+    details: [{ label: 'عدد الحقول المحدثة', value: String(Object.keys(updates).length) }],
+    actor: req.user,
+    actionPath: '/seller/content',
+    actionLabel: 'إدارة نصوص الموقع',
+  });
   res.reply({ ok: true, message: 'تم حفظ نصوص الموقع بنجاح', reload: true });
 });
 
@@ -935,6 +1073,12 @@ router.post('/settings', async (req, res) => {
   };
   const googleVerification = verification('google_site_verification');
   const bingVerification = verification('bing_site_verification');
+  let extraAlertEmails;
+  if (b.admin_alert_emails !== undefined) {
+    const parsedAlerts = parseEmailList(b.admin_alert_emails);
+    if (parsedAlerts.invalid.length) errors.admin_alert_emails = `بريد إلكتروني غير صالح: ${parsedAlerts.invalid.slice(0, 3).join('، ')}`;
+    else extraAlertEmails = parsedAlerts.valid.join('\n');
+  }
   if (Object.keys(errors).length) return res.reply({ ok: false, errors, message: Object.values(errors)[0] });
   settings.set({
     store_name: clean(b.store_name, 60) || 'MTS Store',
@@ -954,7 +1098,25 @@ router.post('/settings', async (req, res) => {
     service_auto_complete_days: String(int(b.service_auto_complete_days, { min: 1, max: 90, fallback: 7 })),
     max_quantity: String(int(b.max_quantity, { min: 1, max: 100, fallback: 10 })),
     sellers_can_approve: bool(b.sellers_can_approve) ? '1' : '0',
+    ...(b.alert_settings_present === '1' || b.admin_email_notifications !== undefined
+      ? { admin_email_notifications: bool(b.admin_email_notifications) ? '1' : '0' }
+      : {}),
+    ...(extraAlertEmails !== undefined ? { admin_alert_emails: extraAlertEmails } : {}),
     ...(b.default_currency !== undefined ? { default_currency: clean(b.default_currency, 8).toUpperCase() } : {}),
+  });
+  notifyAdmins({
+    title: 'تحديث إعدادات المتجر',
+    badge: 'الإعدادات',
+    tone: 'info',
+    heading: 'تم حفظ إعدادات المتجر والنظام',
+    intro: `حدث ${req.user.name} إعدادات المنصة العامة.`,
+    details: [
+      { label: 'اسم المتجر', value: clean(b.store_name, 60) || 'MTS Store' },
+      { label: 'الإشعارات البريدية للإدارة', value: settings.get('admin_email_notifications') !== '0' ? 'مفعلة' : 'موقفة' },
+    ],
+    actor: req.user,
+    actionPath: '/seller/settings',
+    actionLabel: 'إعدادات المتجر',
   });
   // Saving asks Google again, so a client fixed or replaced in Google Cloud is picked up at once.
   await googleLogin.checkAll();

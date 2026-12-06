@@ -3,6 +3,7 @@ const express = require('express');
 const { get, all, run } = require('../db');
 const orders = require('../lib/orders');
 const { notifyStaff } = require('../lib/notify');
+const { notifyAdmins } = require('../lib/admin-notify');
 const { hashPassword, verifyPassword, endAllSessions, SESSION_COOKIE } = require('../lib/auth');
 const { normalizeWhatsapp } = require('../lib/phone');
 const { receiptUpload, serviceFiles, discard, SERVICE_FILE_MB } = require('../lib/uploads');
@@ -176,6 +177,23 @@ router.post('/orders/:code/review', (req, res) => {
   const parts = req.user.name.trim().split(/\s+/);
   const author = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
   run('INSERT INTO reviews (product_id, user_id, order_id, author_name, rating, comment) VALUES (?, ?, ?, ?, ?, ?)', order.product_id, req.user.id, order.id, author, rating, comment);
+  notifyAdmins({
+    title: `تقييم جديد (${rating}/5): ${order.product_title}`,
+    badge: 'تقييم عميل',
+    tone: 'info',
+    heading: 'أضاف عميل تقييما جديدا',
+    intro: `قيم ${req.user.name} اشتراكه على طلب رقم ${order.code}.`,
+    details: [
+      { label: 'المنتج', value: order.product_title, highlight: true },
+      { label: 'رقم الطلب', value: order.code, ltr: true },
+      { label: 'العميل', value: `${req.user.name} (${req.user.email})` },
+      { label: 'التقييم', value: `${rating} من 5 نجوم` },
+    ],
+    noteTitle: comment ? 'تعليق العميل' : null,
+    noteText: comment || null,
+    actionPath: '/seller/reviews',
+    actionLabel: 'إدارة التقييمات',
+  });
   res.reply({ ok: true, message: 'شكرا على تقييمك، يساعد من يفكر في شراء هذا الاشتراك', reload: true });
 });
 
@@ -326,6 +344,19 @@ router.post('/password', async (req, res) => {
   if (Object.keys(errors).length) return res.reply({ ok: false, errors });
   run('UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(password), req.user.id);
   endAllSessions(req.user.id, req.cookies[SESSION_COOKIE]);
+  notifyAdmins({
+    title: `${req.user.password_hash ? 'تغيير' : 'تعيين'} كلمة مرور: ${req.user.name}`,
+    badge: 'تحديث أمان',
+    tone: 'warning',
+    heading: req.user.password_hash ? 'قام مستخدم بتغيير كلمة المرور' : 'قام مستخدم بتعيين كلمة مرور جديدة',
+    intro: `قام ${req.user.name} بتحديث كلمة المرور الخاصة بحسابه من الملف الشخصي.`,
+    details: [
+      { label: 'المستخدم', value: req.user.name, highlight: true },
+      { label: 'البريد الإلكتروني', value: req.user.email, ltr: true },
+    ],
+    actionPath: `/seller/users/${req.user.id}`,
+    actionLabel: 'عرض ملف المستخدم',
+  });
   res.reply({ ok: true, message: req.user.password_hash ? 'تم تغيير كلمة المرور' : 'تم تعيين كلمة المرور، يمكنك الآن الدخول بالبريد أيضا', reload: true });
 });
 
@@ -368,6 +399,23 @@ router.post('/become-seller', (req, res) => {
     link: '/seller/applications',
     icon: 'fa-solid fa-store',
     tone: 'brand',
+  });
+  notifyAdmins({
+    title: `طلب انضمام بائع جديد: ${storeName}`,
+    badge: 'طلب بائع',
+    tone: 'brand',
+    heading: 'تم تقديم طلب انضمام كبائع جديد',
+    intro: `تقدم المستخدم ${req.user.name} بطلب لفتح متجر بائع على المنصة.`,
+    details: [
+      { label: 'اسم المتجر المقترح', value: storeName, highlight: true },
+      { label: 'مقدم الطلب', value: req.user.name },
+      { label: 'البريد الإلكتروني', value: req.user.email, ltr: true },
+      { label: 'رقم الواتساب', value: req.user.wa_e164 || 'غير مضاف', ltr: Boolean(req.user.wa_e164) },
+    ],
+    noteTitle: 'نبذة عن النشاط والاشتراكات',
+    noteText: about,
+    actionPath: '/seller/applications',
+    actionLabel: 'مراجعة طلب البائع',
   });
   res.reply({ ok: true, message: 'تم إرسال طلبك، سنراجعه ونبلغك بالنتيجة قريبا', reload: true });
 });

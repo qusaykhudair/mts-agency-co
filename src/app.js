@@ -81,6 +81,7 @@ function createApp() {
   app.use('/seller', require('./routes/seller'));
   app.use('/seller', require('./routes/seller-accounts'));
   app.use('/seller', require('./routes/admin'));
+  app.use('/seller', require('./routes/admin-emails'));
   app.use('/seller', require('./routes/accounts'));
   app.use('/seller', require('./routes/invoices'));
   app.use('/seller', require('./routes/backups'));

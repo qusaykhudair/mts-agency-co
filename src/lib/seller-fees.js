@@ -10,6 +10,7 @@ const money = require('./money');
 const settings = require('./settings');
 const accounts = require('./accounts');
 const { notify, notifyStaff } = require('./notify');
+const { notifyAdmins } = require('./admin-notify');
 const { fmtDate } = require('./format');
 const { RECEIPTS_DIR } = require('./uploads');
 
@@ -183,6 +184,26 @@ function submit({ user, months, method, senderName, senderAccount, receipt, note
     icon: 'fa-solid fa-file-invoice-dollar',
     tone: 'warning',
   });
+  notifyAdmins({
+    title: `إيصال اشتراك بائع: ${s.store_name || s.name}`,
+    badge: 'اشتراك بائع',
+    tone: 'warning',
+    heading: 'أرسل بائع إيصال سداد اشتراك شهري',
+    intro: `أرسل البائع ${s.name} إيصال دفع اشتراك (${monthsText(months)}) بانتظار المراجعة.`,
+    details: [
+      { label: 'المتجر / البائع', value: s.store_name || s.name, highlight: true },
+      { label: 'البريد الإلكتروني', value: s.email, ltr: true },
+      { label: 'المدة', value: monthsText(months) },
+      { label: 'المبلغ', value: `${(Math.round(money.convert(baseMinor, cur) * 100) / 100)} ${cur.code}`, ltr: true },
+      { label: 'طريقة الدفع', value: method.name },
+      { label: 'اسم المحول', value: senderName },
+      { label: 'حساب المحول', value: senderAccount, ltr: true },
+    ],
+    noteTitle: note ? 'ملاحظة البائع' : null,
+    noteText: note || null,
+    actionPath: '/seller/accounts/fees',
+    actionLabel: 'مراجعة اشتراكات البائعين',
+  });
   return id;
 }
 
@@ -208,7 +229,23 @@ function payFromBalance({ user, months }) {
         s.id,
       ).lastInsertRowid,
     );
-    return applyPayment({ id, months }, s, null);
+    const until = applyPayment({ id, months }, s, null);
+    notifyAdmins({
+      title: `سداد اشتراك بائع من الرصيد: ${s.store_name || s.name}`,
+      badge: 'سداد بائع',
+      tone: 'success',
+      heading: 'سدد بائع اشتراكه الشهري من الرصيد',
+      intro: `جدد البائع ${s.name} اشتراكه من رصيده المستحق لدى المنصة.`,
+      details: [
+        { label: 'المتجر / البائع', value: s.store_name || s.name, highlight: true },
+        { label: 'المدة', value: monthsText(months) },
+        { label: 'المبلغ المخصوم', value: money.formatMajor(need / 100, base), ltr: true },
+        { label: 'فعال حتى', value: fmtDate(until) },
+      ],
+      actionPath: `/seller/accounts/sellers/${s.id}`,
+      actionLabel: 'حساب البائع',
+    });
+    return until;
   });
 }
 
@@ -258,6 +295,22 @@ function record({ sellerId, months, method, minor, cur, note, actor }) {
       icon: 'fa-solid fa-circle-check',
       tone: 'success',
     });
+    notifyAdmins({
+      title: `تسجيل اشتراك بائع: ${s.store_name || s.name}`,
+      badge: 'حساب بائع',
+      tone: 'info',
+      heading: 'تم تسجيل دفعة اشتراك بائع إداريا',
+      intro: `سجل ${actor.name} دفعة اشتراك للبائع ${s.store_name || s.name}.`,
+      details: [
+        { label: 'البائع', value: s.store_name || s.name, highlight: true },
+        { label: 'الطريقة', value: METHODS[method] || method },
+        { label: 'المدة', value: monthsText(months) },
+        { label: 'فعال حتى', value: fmtDate(until) },
+      ],
+      actor,
+      actionPath: `/seller/accounts/sellers/${s.id}`,
+      actionLabel: 'عرض حساب البائع',
+    });
     return id;
   });
 }
@@ -273,6 +326,21 @@ function approve(fee, actor) {
     icon: 'fa-solid fa-circle-check',
     tone: 'success',
   });
+  notifyAdmins({
+    title: `اعتماد اشتراك بائع: ${s.store_name || s.name}`,
+    badge: 'اشتراك بائع',
+    tone: 'success',
+    heading: 'تم اعتماد دفعة اشتراك البائع',
+    intro: `وافق ${actor.name} على إيصال اشتراك البائع ${s.store_name || s.name}.`,
+    details: [
+      { label: 'البائع', value: s.store_name || s.name, highlight: true },
+      { label: 'المدة', value: monthsText(fee.months) },
+      { label: 'فعال حتى', value: fmtDate(until) },
+    ],
+    actor,
+    actionPath: '/seller/accounts/fees',
+    actionLabel: 'سجل الاشتراكات',
+  });
   return until;
 }
 
@@ -285,6 +353,23 @@ function reject(fee, actor, reason) {
     link: '/seller/subscription',
     icon: 'fa-solid fa-triangle-exclamation',
     tone: 'danger',
+  });
+  const s = get('SELECT id, name, store_name FROM users WHERE id = ?', fee.seller_id) || {};
+  notifyAdmins({
+    title: `رفض دفعة اشتراك بائع: ${s.store_name || s.name || fee.seller_id}`,
+    badge: 'رفض اشتراك',
+    tone: 'danger',
+    heading: 'تم رفض إيصال اشتراك بائع',
+    intro: `رفض ${actor.name} إيصال الاشتراك المقدم من ${s.store_name || s.name || 'البائع'}.`,
+    details: [
+      { label: 'البائع', value: s.store_name || s.name || String(fee.seller_id), highlight: true },
+      { label: 'المدة', value: monthsText(fee.months) },
+    ],
+    noteTitle: 'سبب الرفض',
+    noteText: reason,
+    actor,
+    actionPath: '/seller/accounts/fees',
+    actionLabel: 'سجل الاشتراكات',
   });
 }
 

@@ -512,9 +512,14 @@ const MIGRATIONS = [
     currency    TEXT NOT NULL,
     total       INTEGER NOT NULL,
     issued_on   TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     removed_at  TEXT NOT NULL DEFAULT (datetime('now')),
     moved_at    TEXT
   );
+  `,
+  // v12: store email subject in mail_log so sent notifications and admin campaigns are identifiable in history.
+  `
+  ALTER TABLE mail_log ADD COLUMN subject TEXT;
   `,
 ];
 

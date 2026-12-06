@@ -6,6 +6,7 @@ const { get, all, run, toSql } = require('../db');
 const money = require('./money');
 const settings = require('./settings');
 const { notify } = require('./notify');
+const { notifyAdmins } = require('./admin-notify');
 const { isoDay, fmtDate, zonedLocalToUtc, zonedLocal, ORDER_STATUS } = require('./format');
 
 const PAID = "('processing', 'delivered', 'completed')";
@@ -411,6 +412,24 @@ function recordPayout({ seller, minor, cur, method, reference, note, actor }) {
     link: '/seller/earnings?tab=payouts',
     icon: 'fa-solid fa-money-bill-transfer',
     tone: 'success',
+  });
+  notifyAdmins({
+    title: `تحويل أرباح لبائع: ${seller.store_name || seller.name}`,
+    badge: 'تحويل مالي',
+    tone: 'info',
+    heading: 'تم تسجيل تحويل أرباح لبائع',
+    intro: `سجل ${actor.name} تحويل مبلغ مالي من مستحقات البائع ${seller.store_name || seller.name}.`,
+    details: [
+      { label: 'البائع', value: seller.store_name || seller.name, highlight: true },
+      { label: 'المبلغ المحول', value: money.formatMajor(minor / 100, cur), ltr: true },
+      method ? { label: 'طريقة التحويل', value: method } : null,
+      reference ? { label: 'المرجع', value: reference, ltr: true } : null,
+    ],
+    noteTitle: note ? 'ملاحظة التحويل' : null,
+    noteText: note || null,
+    actor,
+    actionPath: `/seller/accounts/sellers/${seller.id}?tab=payouts`,
+    actionLabel: 'عرض حساب البائع',
   });
   return id;
 }

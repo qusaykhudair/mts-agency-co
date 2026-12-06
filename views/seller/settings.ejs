@@ -100,6 +100,16 @@
             <label class="switch"><input type="checkbox" name="sellers_can_approve" value="1"<%= s.sellers_can_approve !== '0' ? ' checked' : '' %>><span class="track"></span> السماح للبائعين بتأكيد أو رفض الدفع لطلبات منتجاتهم</label>
             <span class="help">أوقفه إذا كنت تريد أن تراجع إيصالات التحويل بنفسك (لأن المبالغ تصل إلى حسابات المتجر)، وسيتمكن البائع من التسليم بعد تأكيدك. لا يستطيع البائع أبدا إدارة طلب اشتراه بنفسه.</span>
           </div>
+          <input type="hidden" name="alert_settings_present" value="1">
+          <div class="field span-2">
+            <label class="switch"><input type="checkbox" name="admin_email_notifications" value="1"<%= s.admin_email_notifications !== '0' ? ' checked' : '' %>><span class="track"></span> إرسال إشعارات بريدية تلقائية لمديري النظام عند أي عملية في المنصة</label>
+            <span class="help">يرسل بريدا منسقا للسوبر آدمن وكافة المدراء عند إنشاء حساب جديد، طلب شراء، طلب خدمة، تقييم، فاتورة، أو تعديلات الإدارة.</span>
+          </div>
+          <div class="field span-2">
+            <label class="label" for="admin_alert_emails_s">إيميلات إضافية لاستلام تنبيهات الإدارة <span class="opt">(اختياري)</span></label>
+            <input class="input mono" id="admin_alert_emails_s" name="admin_alert_emails" value="<%= (s.admin_alert_emails || '').replace(/\n+/g, ', ') %>" dir="ltr" placeholder="manager@example.com, ops@example.com">
+            <span class="field-error"></span>
+          </div>
         </div>
       </section>
 
@@ -211,9 +221,12 @@
 
 <% const m = mailInfo; const live = m.transport === 'gmail' || m.transport === 'smtp'; %>
 <section class="card mt-16" id="mail">
-  <div class="card-head">
-    <h2><i class="fa-solid fa-envelope-circle-check"></i> بريد أكواد التأكيد</h2>
-    <span class="badge badge-<%= { ready: 'success', failed: 'danger', checking: 'muted', off: 'muted', local: 'info' }[m.state] %>"><%= { ready: 'يعمل', failed: 'متوقف', checking: 'قيد الفحص', off: 'غير مضبوط', local: 'تجريبي' }[m.state] %></span>
+  <div class="card-head flex flex-wrap gap-12 between">
+    <div class="flex gap-8" style="align-items:center">
+      <h2><i class="fa-solid fa-envelope-circle-check"></i> بريد أكواد التأكيد والرسائل</h2>
+      <span class="badge badge-<%= { ready: 'success', failed: 'danger', checking: 'muted', off: 'muted', local: 'info' }[m.state] %>"><%= { ready: 'يعمل', failed: 'متوقف', checking: 'قيد الفحص', off: 'غير مضبوط', local: 'تجريبي' }[m.state] %></span>
+    </div>
+    <a class="btn btn-soft btn-sm" href="/seller/emails"><i class="fa-solid fa-envelope-open-text"></i> قسم إرسال رسائل البريد</a>
   </div>
   <div class="card-body stack">
     <% if (m.state === 'ready') { %>
@@ -263,7 +276,10 @@
           <tr>
             <td data-label="الوقت"><%= timeAgo(r.created_at) %></td>
             <td data-label="إلى"><bdi dir="ltr"><%= r.to_email %></bdi></td>
-            <td data-label="الرسالة"><%= ({ code: 'كود تأكيد', reset: 'كود استعادة', test: 'رسالة تجربة', backup: 'نسخة احتياطية', notice: 'تنبيه أمان' })[r.kind] || 'رسالة' %></td>
+            <td data-label="الرسالة">
+              <% if (r.subject) { %><b style="display:block;font-size:13px"><%= r.subject %></b><% } %>
+              <%= ({ code: 'كود تأكيد', reset: 'كود استعادة', test: 'رسالة تجربة', backup: 'نسخة احتياطية', notice: 'تنبيه أمان', admin_alert: 'إشعار إداري آلي', campaign: 'رسالة بريد إدارية' })[r.kind] || 'رسالة' %>
+            </td>
             <td data-label="النتيجة"><% if (r.ok) { %><span class="badge badge-success">أرسلت</span><% } else { %><span class="badge badge-danger" title="<%= r.error %>">لم ترسل</span><% } %></td>
           </tr>
           <% } %>

@@ -69,6 +69,9 @@ const DEFAULTS = {
   // '1' = e-mail the daily database snapshot to the store's address; the day it last went out.
   backup_email: '0',
   backup_email_last: '',
+  // Automatic platform event e-mail alerts to Super Admin & Admins ('1' = enabled by default).
+  admin_email_notifications: '1',
+  admin_alert_emails: '',
   // Google Drive copies of the invoices: the folders and the register the store made there (JSON of ids),
   // a random id that marks this store's files, and the last time everything was uploaded.
   drive_folders: '',

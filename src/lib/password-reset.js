@@ -13,6 +13,7 @@ const { waLink } = require('./phone');
 const { toLatinDigits } = require('./money');
 const { hashCode, matches, attemptsLeft, CODE_MINUTES, MAX_ATTEMPTS, COOLDOWN_SECONDS } = require('./email-verify');
 const { hashPassword, endAllSessions } = require('./auth');
+const { notifyAdmins } = require('./admin-notify');
 
 const MAX_PER_HOUR = 5;
 const lastReset = (userId) => get('SELECT * FROM password_resets WHERE user_id = ? ORDER BY id DESC LIMIT 1', userId);
@@ -119,6 +120,19 @@ async function reset(email, input, password) {
   });
   endAllSessions(user.id);
   notifyChanged(user).catch(() => {});
+  notifyAdmins({
+    title: `استعادة كلمة مرور: ${user.name}`,
+    badge: 'أمان الحساب',
+    tone: 'warning',
+    heading: 'تمت إعادة تعيين كلمة مرور مستخدم',
+    intro: `أعاد المستخدم ${user.name} تعيين كلمة مرور حسابه عبر كود البريد الإلكتروني.`,
+    details: [
+      { label: 'المستخدم', value: user.name, highlight: true },
+      { label: 'البريد الإلكتروني', value: user.email, ltr: true },
+    ],
+    actionPath: `/seller/users/${user.id}`,
+    actionLabel: 'عرض ملف المستخدم',
+  });
   return { ok: true, user: get('SELECT * FROM users WHERE id = ?', user.id) };
 }
 

@@ -3,8 +3,9 @@
 // up, talks to the client on the request and delivers links/files through the platform for approval.
 const { get, all, run, tx, toSql } = require('../db');
 const { notify } = require('./notify');
+const { notifyAdmins } = require('./admin-notify');
 const settings = require('./settings');
-const { parseJson } = require('./format');
+const { parseJson, BUDGETS } = require('./format');
 const { isAdmin, isProvider } = require('./auth');
 
 class ServiceError extends Error {
@@ -174,6 +175,29 @@ function create({ user, service, title, details, budget, deadline, links, files 
     return byCode(code);
   });
   notifyTeam(r, { title: `طلب خدمة جديد ${r.code}`, body: `${r.service_name}: ${r.title}`, icon: 'fa-solid fa-briefcase', tone: 'brand' }, { pool: true, exclude: user.id });
+  notifyAdmins({
+    title: `طلب خدمة جديد ${r.code}: ${r.title}`,
+    badge: 'طلب خدمة جديد',
+    tone: 'brand',
+    heading: `تم إنشاء طلب خدمة جديد (${r.code})`,
+    intro: `أرسل العميل ${user.name} طلب خدمة جديد في قسم ${r.service_name}.`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'الخدمة', value: r.service_name },
+      { label: 'عنوان المشروع', value: r.title },
+      { label: 'العميل', value: user.name },
+      { label: 'بريد العميل', value: user.email, ltr: true },
+      { label: 'واتساب العميل', value: user.wa_e164 || 'غير مضاف', ltr: Boolean(user.wa_e164) },
+      budget ? { label: 'الميزانية', value: BUDGETS[budget] || budget } : null,
+      deadline ? { label: 'الموعد المستهدف', value: deadline, ltr: true } : null,
+      files && files.length ? { label: 'المرفقات', value: `${files.length} ملف` } : null,
+      links && links.length ? { label: 'الروابط المرفقة', value: `${links.length} رابط` } : null,
+    ],
+    noteTitle: 'تفاصيل الطلب',
+    noteText: details,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'فتح طلب الخدمة',
+  });
   return r;
 }
 
@@ -195,6 +219,21 @@ function assignTo(r, actor, member, { claim = false } = {}) {
   }
   if (first) notifyClient(r, { title: `بدأ فريقنا العمل على طلبك ${r.code}`, body: r.title, icon: 'fa-solid fa-person-digging', tone: 'info' });
   if (claim) notifyTeam(r, { title: `${member.name} استلم طلب الخدمة ${r.code}`, body: r.title, icon: 'fa-solid fa-user-check', tone: 'info' }, { exclude: member.id });
+  notifyAdmins({
+    title: `${claim ? 'استلام' : first ? 'إسناد' : 'إعادة إسناد'} طلب الخدمة ${r.code}`,
+    badge: 'متابعة خدمة',
+    tone: 'info',
+    heading: `${claim ? `استلم ${member.name} طلب الخدمة` : `تم إسناد طلب الخدمة إلى ${member.name}`} (${r.code})`,
+    intro: `${r.service_name}: ${r.title}`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'العميل', value: r.client_name },
+      { label: 'المنفذ المسؤول', value: member.name },
+    ],
+    actor,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'فتح طلب الخدمة',
+  });
   return byCode(r.code);
 }
 
@@ -223,6 +262,23 @@ function message(r, actor, { body, files }) {
   } else {
     notifyClient(r, { title: `رسالة جديدة من فريق MTS بخصوص طلبك ${r.code}`, body: preview, icon: 'fa-regular fa-comment-dots', tone: 'brand' });
   }
+  notifyAdmins({
+    title: `رسالة جديدة على طلب الخدمة ${r.code}`,
+    badge: 'محادثة خدمة',
+    tone: 'brand',
+    heading: `رسالة جديدة في طلب الخدمة ${r.code}`,
+    intro: `أرسل ${actor.name} رسالة في محادثة الطلب «${r.title}».`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'العميل', value: r.client_name },
+      files && files.length ? { label: 'المرفقات', value: `${files.length} ملف` } : null,
+    ],
+    noteTitle: body ? 'نص الرسالة' : null,
+    noteText: body || null,
+    actor,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'عرض المحادثة',
+  });
 }
 
 function note(r, actor, body) {
@@ -237,6 +293,25 @@ function deliver(r, actor, { body, links, files }) {
     run("UPDATE service_requests SET status = 'delivered', delivered_at = datetime('now') WHERE id = ?", r.id);
   });
   notifyClient(r, { title: `وصلك تسليم طلبك ${r.code}`, body: 'راجع التسليم ثم اعتمده أو اطلب تعديلات', icon: 'fa-solid fa-gift', tone: 'success' });
+  notifyAdmins({
+    title: `تسليم طلب الخدمة ${r.code}`,
+    badge: 'تسليم خدمة',
+    tone: 'success',
+    heading: `تم تسليم طلب الخدمة ${r.code}`,
+    intro: `رفع ${actor.name} تسليم المشروع «${r.title}» للعميل ${r.client_name}.`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'الخدمة', value: r.service_name },
+      { label: 'العميل', value: r.client_name },
+      links.length ? { label: 'روابط التسليم', value: `${links.length} رابط` } : null,
+      files.length ? { label: 'ملفات التسليم', value: `${files.length} ملف` } : null,
+    ],
+    noteTitle: body ? 'ملاحظات التسليم' : null,
+    noteText: body || null,
+    actor,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'مراجعة التسليم',
+  });
   return byCode(r.code);
 }
 
@@ -247,6 +322,23 @@ function requestRevision(r, actor, { body, files }) {
     run("UPDATE service_requests SET status = 'revision', updated_at = datetime('now') WHERE id = ?", r.id);
   });
   notifyTeam(r, { title: `طلب العميل تعديلات على ${r.code}`, body: excerpt(body), icon: 'fa-solid fa-rotate', tone: 'warning' }, { exclude: actor.id });
+  notifyAdmins({
+    title: `طلب تعديلات على الخدمة ${r.code}`,
+    badge: 'تعديلات مطلوبة',
+    tone: 'warning',
+    heading: `طلب العميل تعديلات على ${r.code}`,
+    intro: `طلب العميل ${r.client_name} تعديلات على تسليم «${r.title}».`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'الخدمة', value: r.service_name },
+      { label: 'العميل', value: r.client_name },
+      files && files.length ? { label: 'ملفات التعديلات', value: `${files.length} ملف` } : null,
+    ],
+    noteTitle: 'التعديلات المطلوبة',
+    noteText: body,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'فتح طلب الخدمة',
+  });
 }
 
 /** Close a delivered request: the client approves, an admin closes it, or the grace period ends. */
@@ -264,6 +356,22 @@ function complete(r, actor, { auto = false } = {}) {
   } else {
     notifyClient(r, { title: `اكتمل طلبك ${r.code}`, body: reason, icon: 'fa-solid fa-flag-checkered', tone: 'success' });
   }
+  notifyAdmins({
+    title: `اكتمال طلب الخدمة ${r.code}`,
+    badge: 'خدمة مكتملة',
+    tone: 'success',
+    heading: `اكتمل طلب الخدمة ${r.code}`,
+    intro: `${reason} للمشروع «${r.title}».`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'الخدمة', value: r.service_name },
+      { label: 'العميل', value: r.client_name },
+      { label: 'الحالة', value: 'مكتمل' },
+    ],
+    actor: auto ? null : actor,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 function cancel(r, actor, reason) {
@@ -281,6 +389,23 @@ function cancel(r, actor, reason) {
       notify(r.assigned_to, { title: `تم إلغاء طلب الخدمة ${r.code}`, body: reason, link: pathFor(r.assignee_role, r), icon: 'fa-solid fa-ban', tone: 'muted' });
     }
   }
+  notifyAdmins({
+    title: `إلغاء طلب الخدمة ${r.code}`,
+    badge: 'إلغاء خدمة',
+    tone: 'danger',
+    heading: `تم إلغاء طلب الخدمة ${r.code}`,
+    intro: `${byClient ? `ألغى العميل ${r.client_name}` : `ألغى ${actor.name}`} طلب الخدمة «${r.title}».`,
+    details: [
+      { label: 'كود الطلب', value: r.code, ltr: true, highlight: true },
+      { label: 'الخدمة', value: r.service_name },
+      { label: 'العميل', value: r.client_name },
+    ],
+    noteTitle: 'سبب الإلغاء',
+    noteText: reason,
+    actor,
+    actionPath: pathFor('admin', r),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 function autoComplete() {

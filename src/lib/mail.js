@@ -94,14 +94,21 @@ function markFailed(err) {
   });
 }
 
-function fromAddress() {
+function fromAddress(customFrom) {
   const address = config.mail.from || config.mail.smtp.user || 'no-reply@localhost';
+  if (customFrom && typeof customFrom === 'object') {
+    return {
+      name: String(customFrom.name || config.mail.fromName).replace(/[\r\n]+/g, ' ').trim() || config.mail.fromName,
+      address: customFrom.address || address,
+    };
+  }
   return { name: config.mail.fromName, address };
 }
 
 function build(message) {
+  const { from, ...rest } = message;
   return new Promise((resolve, reject) => {
-    new MailComposer({ ...message, from: fromAddress() }).compile().build((err, raw) => (err ? reject(err) : resolve(raw)));
+    new MailComposer({ ...rest, from: fromAddress(from) }).compile().build((err, raw) => (err ? reject(err) : resolve(raw)));
   });
 }
 
@@ -240,7 +247,7 @@ function writeOutbox(raw, message) {
 function record(entry) {
   try {
     run(
-      'INSERT INTO mail_log (kind, to_email, user_id, transport, ok, error, message_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO mail_log (kind, to_email, user_id, transport, ok, error, message_id, subject) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       entry.kind,
       String(entry.to || '').slice(0, 254),
       entry.userId || null,
@@ -248,6 +255,7 @@ function record(entry) {
       entry.ok ? 1 : 0,
       entry.error || null,
       entry.messageId || null,
+      entry.subject ? String(entry.subject).slice(0, 200) : null,
     );
     run("DELETE FROM mail_log WHERE created_at < datetime('now', '-90 days')");
   } catch (err) {
@@ -259,7 +267,7 @@ function record(entry) {
 const recent = (limit = 12) => all('SELECT * FROM mail_log ORDER BY id DESC LIMIT ?', limit);
 
 /**
- * Sends one message: { to, subject, text, html, attachments, kind, userId }. kind ("code", "test") and userId
+ * Sends one message: { to, subject, text, html, attachments, from, replyTo, kind, userId }. kind and userId
  * only go to the log. Resolves to { ok: true, messageId } or { ok: false, error, reason } and never throws,
  * so a mail failure cannot break the request that triggered it.
  */
@@ -269,8 +277,8 @@ async function send(message) {
   if (name === 'off') return { ok: false, error: 'mail is not configured', reason: 'off' };
   let messageId = null;
   try {
-    if (name === 'memory') memory.push(content);
-    else if (name === 'smtp') messageId = (await smtp().sendMail({ ...content, from: fromAddress() })).messageId || null;
+    if (name === 'memory') memory.push({ ...content, from: content.from ? fromAddress(content.from) : fromAddress() });
+    else if (name === 'smtp') messageId = (await smtp().sendMail({ ...content, from: fromAddress(content.from) })).messageId || null;
     else {
       const raw = await build(content);
       if (name === 'gmail') messageId = await withRetry(() => sendGmail(raw));
@@ -288,14 +296,14 @@ async function send(message) {
         health.checkedAt = new Date();
       } else if (reason === 'network') await check();
     }
-    record({ kind, to: content.to, userId, transport: name, ok: false, error });
+    record({ kind, to: content.to, userId, transport: name, ok: false, error, subject: content.subject });
     return { ok: false, error, reason };
   }
   if (needsCheck(name)) {
     markReady();
     health.lastSentAt = new Date();
   }
-  record({ kind, to: content.to, userId, transport: name, ok: true, messageId });
+  record({ kind, to: content.to, userId, transport: name, ok: true, messageId, subject: content.subject });
   return { ok: true, messageId };
 }
 

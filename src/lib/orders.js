@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { get, all, run, tx, toSql, fromSql } = require('../db');
 const { notify, notifyStaff } = require('./notify');
+const { notifyAdmins } = require('./admin-notify');
 const money = require('./money');
 const settings = require('./settings');
 const { parseJson } = require('./format');
@@ -135,6 +136,31 @@ function create({ user, product, plan, quantity, method, senderName, senderAccou
       },
       { exclude: user.id },
     );
+    notifyAdmins({
+      title: `طلب شراء جديد ${code} - ${payLabel(order)}`,
+      badge: 'طلب جديد',
+      tone: 'warning',
+      heading: `تم إنشاء طلب شراء جديد (${code})`,
+      intro: `طلب العميل ${user.name} اشتراك ${product.title} (${plan.name}) وأرفق إيصال التحويل بانتظار المراجعة.`,
+      details: [
+        { label: 'رقم الطلب', value: code, ltr: true, highlight: true },
+        { label: 'المنتج', value: product.title },
+        { label: 'الباقة والكمية', value: `${plan.name} × ${quantity}` },
+        { label: 'المبلغ المطلوب', value: payLabel(order), ltr: true, highlight: true },
+        { label: 'طريقة الدفع', value: method.name },
+        { label: 'العميل', value: user.name },
+        { label: 'بريد العميل', value: user.email, ltr: true },
+        { label: 'واتساب العميل', value: user.wa_e164 || 'غير مضاف', ltr: Boolean(user.wa_e164) },
+        { label: 'اسم المحول', value: senderName },
+        { label: 'حساب المحول', value: senderAccount, ltr: true },
+        order.seller_id ? { label: 'البائع المسؤول', value: order.seller_store || order.seller_name } : null,
+        buyerInput ? { label: product.buyer_input_label || 'بيانات التفعيل', value: buyerInput, ltr: true } : null,
+      ],
+      noteTitle: buyerNote ? 'ملاحظة العميل' : null,
+      noteText: buyerNote || null,
+      actionPath: orderLink(order, true),
+      actionLabel: 'مراجعة الطلب والإيصال',
+    });
     return order;
   });
 }
@@ -194,6 +220,23 @@ function resubmitReceipt(order, user, { senderName, senderAccount, receipt }) {
     },
     { exclude: user.id },
   );
+  notifyAdmins({
+    title: `إعادة رفع إيصال للطلب ${order.code}`,
+    badge: 'إيصال جديد',
+    tone: 'warning',
+    heading: `أعاد العميل رفع إيصال دفع للطلب ${order.code}`,
+    intro: `أرسل ${order.buyer_name} إيصال تحويل جديد بعد الرفض السابق، والطلب الآن بانتظار المراجعة.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'المنتج', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ', value: payLabel(order), ltr: true },
+      { label: 'طريقة الدفع', value: order.payment_method_name },
+      { label: 'اسم المحول الجديد', value: senderName },
+      { label: 'حساب المحول', value: senderAccount, ltr: true },
+    ],
+    actionPath: orderLink(order, true),
+    actionLabel: 'مراجعة الإيصال الجديد',
+  });
 }
 
 function markPaid(order, actor) {
@@ -231,6 +274,23 @@ function approve(order, actor) {
       tone: 'success',
     });
   }
+  notifyAdmins({
+    title: `تأكيد الدفع للطلب ${order.code}`,
+    badge: 'دفع مؤكد',
+    tone: 'success',
+    heading: `تم تأكيد الدفع للطلب ${order.code}`,
+    intro: `أكد ${actor.name} استلام التحويل المالي للطلب، وهو جاهز الآن للتجهيز والتسليم.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: `${order.buyer_name} (${order.buyer_email})` },
+      { label: 'المنتج والباقة', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ المؤكد', value: payLabel(order), ltr: true },
+      { label: 'طريقة الدفع', value: order.payment_method_name },
+    ],
+    actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'فتح الطلب للتسليم',
+  });
 }
 
 function reject(order, actor, reason) {
@@ -252,6 +312,24 @@ function reject(order, actor, reason) {
     link: orderLink(order),
     icon: 'fa-solid fa-triangle-exclamation',
     tone: 'danger',
+  });
+  notifyAdmins({
+    title: `رفض إيصال الطلب ${order.code}`,
+    badge: 'رفض دفع',
+    tone: 'danger',
+    heading: `تم رفض إيصال الدفع للطلب ${order.code}`,
+    intro: `رفض ${actor.name} إيصال الدفع المرفق وتم إبلاغ العميل لإعادة الإرسال.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: `${order.buyer_name} (${order.buyer_email})` },
+      { label: 'المنتج', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ', value: payLabel(order), ltr: true },
+    ],
+    noteTitle: 'سبب الرفض',
+    noteText: reason,
+    actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'عرض الطلب',
   });
 }
 
@@ -283,6 +361,22 @@ function deliver(order, actor, { fields, note, expiresAt }) {
     icon: 'fa-solid fa-gift',
     tone: 'success',
   });
+  notifyAdmins({
+    title: isUpdate ? `تحديث بيانات تسليم ${order.code}` : `تسليم الطلب ${order.code}`,
+    badge: isUpdate ? 'تحديث تسليم' : 'تم التسليم',
+    tone: 'success',
+    heading: isUpdate ? `تم تحديث بيانات الاشتراك للطلب ${order.code}` : `تم تسليم بيانات الاشتراك للطلب ${order.code}`,
+    intro: `سلم ${actor.name} بيانات الاشتراك للعميل ${order.buyer_name}.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: `${order.buyer_name} (${order.buyer_email})` },
+      { label: 'المنتج والباقة', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ', value: payLabel(order), ltr: true },
+    ],
+    actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 function complete(order, actor, { auto = false } = {}) {
@@ -304,6 +398,26 @@ function complete(order, actor, { auto = false } = {}) {
       { exclude: actor.id },
     );
   }
+  notifyAdmins({
+    title: `اكتمال الطلب ${order.code}`,
+    badge: 'طلب مكتمل',
+    tone: 'success',
+    heading: `اكتمل الطلب ${order.code}`,
+    intro: auto
+      ? 'اكتمل الطلب تلقائيا بعد انتهاء مهلة تأكيد الاستلام.'
+      : actor && actor.id === order.user_id
+        ? `أكد العميل ${order.buyer_name} استلام الاشتراك بنجاح.`
+        : `أغلق ${actor ? actor.name : 'الإدارة'} الطلب كمكتمل.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: order.buyer_name },
+      { label: 'المنتج', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'القيمة', value: payLabel(order), ltr: true },
+    ],
+    actor: auto ? null : actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 // A paid order that is cancelled becomes a refund: it leaves the sales, and the seller earns nothing on it.
@@ -360,6 +474,25 @@ function cancel(order, actor, reason) {
       { exclude: actor.id },
     );
   }
+  notifyAdmins({
+    title: `${paid ? 'إلغاء واسترجاع' : 'إلغاء'} الطلب ${order.code}`,
+    badge: paid ? 'إلغاء مع استرجاع' : 'إلغاء طلب',
+    tone: 'danger',
+    heading: `${paid ? 'تم إلغاء طلب مدفوع وتسجيل استرجاع' : 'تم إلغاء الطلب'} ${order.code}`,
+    intro: actor.id === order.user_id ? `ألغى العميل ${order.buyer_name} الطلب.` : `ألغى ${actor.name} الطلب.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: `${order.buyer_name} (${order.buyer_email})` },
+      { label: 'المنتج', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ', value: payLabel(order), ltr: true },
+      { label: 'حالة الاسترجاع', value: paid ? 'يتطلب إعادة المبلغ للعميل' : 'غير مدفوع' },
+    ],
+    noteTitle: reason ? 'سبب الإلغاء' : null,
+    noteText: reason || null,
+    actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 /** Admin only: send the money of a paid order back to the buyer, at any point after payment. */
@@ -388,6 +521,24 @@ function refund(order, actor, reason) {
       tone: 'danger',
     });
   }
+  notifyAdmins({
+    title: `استرجاع مبلغ الطلب ${order.code}`,
+    badge: 'استرجاع مبلغ',
+    tone: 'danger',
+    heading: `تم تسجيل استرجاع مبلغ الطلب ${order.code}`,
+    intro: `سجل ${actor.name} إلغاء الطلب واسترجاع المبلغ للعميل ${order.buyer_name}.`,
+    details: [
+      { label: 'رقم الطلب', value: order.code, ltr: true, highlight: true },
+      { label: 'العميل', value: `${order.buyer_name} (${order.buyer_email})` },
+      { label: 'المنتج', value: `${order.product_title} (${order.plan_name})` },
+      { label: 'المبلغ المسترجع', value: payLabel(order), ltr: true },
+    ],
+    noteTitle: reason ? 'سبب الاسترجاع' : null,
+    noteText: reason || null,
+    actor,
+    actionPath: orderLink(order, true),
+    actionLabel: 'عرض الطلب',
+  });
 }
 
 function addNote(order, actor, text) {

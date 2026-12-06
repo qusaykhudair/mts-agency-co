@@ -6,6 +6,7 @@ const express = require('express');
 const money = require('../lib/money');
 const invoices = require('../lib/invoices');
 const invoiceBackup = require('../lib/invoice-backup');
+const { notifyAdmins } = require('../lib/admin-notify');
 const { int } = require('../lib/util');
 const { paginate, requireAdmin } = require('../middleware');
 
@@ -62,6 +63,25 @@ api.post('/', (req, res) => {
   if (Object.keys(errors).length) return invalid(res, errors);
   const inv = invoices.create(values, req.user);
   invoiceBackup.kick();
+  const svcEntry = invoices.sheet.SERVICES.find((s) => s.key === inv.service);
+  notifyAdmins({
+    title: `فاتورة جديدة ${inv.number} - ${inv.client_name}`,
+    badge: 'فاتورة جديدة',
+    tone: 'success',
+    heading: `تم إصدار فاتورة جديدة (${inv.number})`,
+    intro: `أنشأ ${req.user.name} فاتورة مالية جديدة للعميل ${inv.client_name}.`,
+    details: [
+      { label: 'رقم الفاتورة', value: inv.number, ltr: true, highlight: true },
+      { label: 'اسم العميل', value: inv.client_name },
+      { label: 'الخدمة', value: svcEntry ? svcEntry.ar : inv.service },
+      { label: 'المبلغ الإجمالي', value: `${(inv.total / 100).toFixed(2)} ${inv.currency}`, ltr: true, highlight: true },
+      { label: 'المدفوع', value: `${(inv.paid_amount / 100).toFixed(2)} ${inv.currency}`, ltr: true },
+      { label: 'المتبقي', value: `${(inv.remaining / 100).toFixed(2)} ${inv.currency}`, ltr: true },
+    ],
+    actor: req.user,
+    actionPath: `/seller/invoices/${inv.id}`,
+    actionLabel: 'فتح الفاتورة',
+  });
   res.status(201).json({ ok: true, message: `حفظنا الفاتورة ${inv.number}`, invoice: invoices.toJSON(inv) });
 });
 
@@ -78,6 +98,22 @@ api.put('/:id', (req, res) => {
   if (Object.keys(errors).length) return invalid(res, errors);
   const inv = invoices.update(current.id, values);
   invoiceBackup.kick();
+  notifyAdmins({
+    title: `تحديث الفاتورة ${inv.number}`,
+    badge: 'تعديل فاتورة',
+    tone: 'info',
+    heading: `تم تعديل الفاتورة ${inv.number}`,
+    intro: `حدث ${req.user.name} بيانات الفاتورة للعميل ${inv.client_name}.`,
+    details: [
+      { label: 'رقم الفاتورة', value: inv.number, ltr: true, highlight: true },
+      { label: 'العميل', value: inv.client_name },
+      { label: 'الإجمالي', value: `${(inv.total / 100).toFixed(2)} ${inv.currency}`, ltr: true },
+      { label: 'المدفوع', value: `${(inv.paid_amount / 100).toFixed(2)} ${inv.currency}`, ltr: true },
+    ],
+    actor: req.user,
+    actionPath: `/seller/invoices/${inv.id}`,
+    actionLabel: 'عرض الفاتورة',
+  });
   res.json({ ok: true, message: `حفظنا التعديلات على ${inv.number}`, invoice: invoices.toJSON(inv) });
 });
 
@@ -86,6 +122,21 @@ api.delete('/:id', (req, res) => {
   if (!current) throw notFound();
   invoices.remove(current.id);
   invoiceBackup.kick();
+  notifyAdmins({
+    title: `حذف الفاتورة ${current.number}`,
+    badge: 'حذف فاتورة',
+    tone: 'danger',
+    heading: `تم حذف الفاتورة ${current.number}`,
+    intro: `حذف ${req.user.name} الفاتورة الخاصة بالعميل ${current.client_name}.`,
+    details: [
+      { label: 'رقم الفاتورة', value: current.number, ltr: true, highlight: true },
+      { label: 'العميل', value: current.client_name },
+      { label: 'الإجمالي', value: `${(current.total / 100).toFixed(2)} ${current.currency}`, ltr: true },
+    ],
+    actor: req.user,
+    actionPath: '/seller/invoices',
+    actionLabel: 'سجل الفواتير',
+  });
   res.json({ ok: true, message: `حذفنا الفاتورة ${current.number}. رقمها لن يستخدم مرة أخرى` });
 });
 

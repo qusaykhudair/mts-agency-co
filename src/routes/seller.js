@@ -8,6 +8,7 @@ const money = require('../lib/money');
 const settings = require('../lib/settings');
 const accounts = require('../lib/accounts');
 const fees = require('../lib/seller-fees');
+const { notifyAdmins } = require('../lib/admin-notify');
 const { DELIVERY_METHODS, slugify, isoDay, zonedLocalToUtc, zonedLocal } = require('../lib/format');
 const { imageUpload, publicUrl, removePublic, discard } = require('../lib/uploads');
 const { str, clean, cleanText, lines, int, bool, pick } = require('../lib/util');
@@ -604,6 +605,23 @@ function saveProduct(req, res, existing) {
   });
   if (req.file) req.file.kept = true;
   if (oldCover && oldCover !== coverUrl) removePublic(oldCover);
+  const sellerUser = get('SELECT id, name, store_name, email FROM users WHERE id = ?', sellerId) || req.user;
+  notifyAdmins({
+    title: `${existing ? 'تعديل منتج' : 'إضافة منتج جديد'}: ${title}`,
+    badge: existing ? 'تعديل منتج' : 'منتج جديد',
+    tone: existing ? 'info' : 'success',
+    heading: existing ? `تم تعديل المنتج «${title}»` : `تمت إضافة منتج جديد «${title}»`,
+    intro: `${req.user.name} ${existing ? 'حدث بيانات المنتج' : 'أضاف منتجا جديدا في المتجر'}.`,
+    details: [
+      { label: 'اسم المنتج', value: title, highlight: true },
+      { label: 'البائع / المالك', value: sellerUser.store_name || sellerUser.name },
+      { label: 'عدد الباقات', value: String(plans.length) },
+      { label: 'الحالة', value: values.is_active ? 'نشط في المتجر' : 'مخفي' },
+    ],
+    actor: req.user,
+    actionPath: `/seller/products/${id}/edit`,
+    actionLabel: 'فتح صفحة المنتج',
+  });
   res.reply({ ok: true, message: existing ? 'تم حفظ التعديلات' : 'تمت إضافة المنتج', redirect: `/seller/products/${id}/edit` });
 }
 
@@ -622,6 +640,20 @@ router.post('/products/:id', imageUpload('products', 'cover'), (req, res) => {
 router.post('/products/:id/toggle', (req, res) => {
   const p = ownProduct(req);
   run("UPDATE products SET is_active = 1 - is_active, updated_at = datetime('now') WHERE id = ?", p.id);
+  notifyAdmins({
+    title: `${p.is_active ? 'إخفاء منتج' : 'تفعيل منتج'}: ${p.title}`,
+    badge: 'حالة منتج',
+    tone: 'info',
+    heading: `تم ${p.is_active ? 'إخفاء' : 'تفعيل'} المنتج «${p.title}»`,
+    intro: `غير ${req.user.name} حالة عرض المنتج في المتجر.`,
+    details: [
+      { label: 'المنتج', value: p.title, highlight: true },
+      { label: 'الحالة الجديدة', value: p.is_active ? 'مخفي من المتجر' : 'مفعل وظاهر' },
+    ],
+    actor: req.user,
+    actionPath: `/seller/products/${p.id}/edit`,
+    actionLabel: 'فتح المنتج',
+  });
   res.reply({ ok: true, message: p.is_active ? 'تم إخفاء المنتج من المتجر' : 'تم تفعيل المنتج وعرضه في المتجر', reload: true });
 });
 
@@ -629,10 +661,32 @@ router.post('/products/:id/delete', (req, res) => {
   const p = ownProduct(req);
   if (get('SELECT id FROM orders WHERE product_id = ? LIMIT 1', p.id)) {
     run('UPDATE products SET is_active = 0 WHERE id = ?', p.id);
+    notifyAdmins({
+      title: `إخفاء منتج لارتباطه بطلبات: ${p.title}`,
+      badge: 'أرشفة منتج',
+      tone: 'warning',
+      heading: `تم إخفاء المنتج «${p.title}»`,
+      intro: `طلب ${req.user.name} حذف المنتج ولوجود طلبات سابقة تم إخفاؤه من المتجر.`,
+      details: [{ label: 'المنتج', value: p.title, highlight: true }],
+      actor: req.user,
+      actionPath: '/seller/products',
+      actionLabel: 'إدارة المنتجات',
+    });
     return res.reply({ ok: true, message: 'المنتج مرتبط بطلبات سابقة، لذلك تم إخفاؤه بدلا من حذفه', redirect: '/seller/products' });
   }
   run('DELETE FROM products WHERE id = ?', p.id);
   if (p.cover_url) removePublic(p.cover_url);
+  notifyAdmins({
+    title: `حذف منتج: ${p.title}`,
+    badge: 'حذف منتج',
+    tone: 'danger',
+    heading: `تم حذف المنتج «${p.title}»`,
+    intro: `حذف ${req.user.name} المنتج من المتجر.`,
+    details: [{ label: 'المنتج المحذوف', value: p.title, highlight: true }],
+    actor: req.user,
+    actionPath: '/seller/products',
+    actionLabel: 'قائمة المنتجات',
+  });
   res.reply({ ok: true, message: 'تم حذف المنتج', redirect: '/seller/products' });
 });
 
@@ -687,6 +741,22 @@ router.post('/products/:id/duplicate', (req, res) => {
       );
     }
     return prodId;
+  });
+
+  notifyAdmins({
+    title: `تكرار منتج: ${newTitle}`,
+    badge: 'تكرار منتج',
+    tone: 'info',
+    heading: 'تم نسخ وتكرار منتج في المتجر',
+    intro: `نسخ ${req.user.name} المنتج «${source.title}» إلى مسودة جديدة باسم «${newTitle}».`,
+    details: [
+      { label: 'المنتج الأصلي', value: source.title },
+      { label: 'المنتج الجديد', value: newTitle, highlight: true },
+      { label: 'عدد الباقات المنسوخة', value: String(plans.length) },
+    ],
+    actor: req.user,
+    actionPath: `/seller/products/${newId}/edit`,
+    actionLabel: 'فتح المنتج المنسوخ',
   });
 
   res.reply({
