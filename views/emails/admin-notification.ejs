@@ -20,7 +20,7 @@
 }) %>
 
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:26px 36px 8px;text-align:right;font-family:<%- fontStack %>;color:#0b1230;">
+          <td class="mts-px" dir="rtl" style="padding:24px 28px 8px;text-align:right;font-family:<%- fontStack %>;color:#0b1230;word-wrap:break-word;overflow-wrap:break-word;">
             <% if (locals.badge) { %>
             <div style="margin:0 0 12px;">
               <span style="display:inline-block;background-color:<%= pill.bg %>;border:1px solid <%= pill.border %>;color:<%= pill.text %>;font-size:12px;font-weight:700;line-height:1.4;padding:5px 13px;border-radius:999px;"><%= badge %></span>
@@ -35,12 +35,12 @@
 
         <% if (Array.isArray(locals.details) && details.length) { %>
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:14px 36px 8px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f8fc;border:1px solid #dce6ff;border-radius:14px;overflow:hidden;">
+          <td class="mts-px" dir="rtl" style="padding:14px 28px 8px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;background-color:#f6f8fc;border:1px solid #dce6ff;border-radius:14px;overflow:hidden;">
               <% details.forEach((row, idx) => { const last = idx === details.length - 1; %>
               <tr>
-                <td class="mts-kv-label" dir="rtl" valign="top" style="padding:11px 16px;font-family:<%- fontStack %>;font-size:13px;line-height:1.7;color:#646d82;text-align:right;width:36%;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.label %></td>
-                <td class="mts-kv-val" dir="<%= row.ltr ? 'ltr' : 'rtl' %>" valign="top" style="padding:11px 16px;font-family:<%- fontStack %>;font-size:14px;line-height:1.7;font-weight:700;color:<%= row.highlight ? primaryColor : '#0b1230' %>;text-align:<%= row.ltr ? 'left' : 'right' %>;word-break:break-word;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.value %></td>
+                <td class="mts-kv-label" dir="rtl" valign="top" style="padding:11px 14px;font-family:<%- fontStack %>;font-size:13px;line-height:1.7;color:#646d82;text-align:right;width:36%;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.label %></td>
+                <td class="mts-kv-val" dir="<%= row.ltr ? 'ltr' : 'rtl' %>" valign="top" style="padding:11px 14px;font-family:<%- fontStack %>;font-size:14px;line-height:1.7;font-weight:700;color:<%= row.highlight ? primaryColor : '#0b1230' %>;text-align:<%= row.ltr ? 'left' : 'right' %>;word-break:break-word;overflow-wrap:anywhere;<%= last ? '' : 'border-bottom:1px solid #e4e8f1;' %>"><%= row.value %></td>
               </tr>
               <% }) %>
             </table>
@@ -50,10 +50,10 @@
 
         <% if (locals.noteText) { %>
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:12px 36px 6px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <td class="mts-px" dir="rtl" style="padding:12px 28px 6px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
-                <td dir="rtl" style="background-color:#eef3ff;border:1px solid #dce6ff;border-right:4px solid <%= pill.bar %>;border-radius:14px;padding:14px 16px;text-align:right;font-family:<%- fontStack %>;">
+                <td dir="rtl" style="background-color:#eef3ff;border:1px solid #dce6ff;border-right:4px solid <%= pill.bar %>;border-radius:14px;padding:14px 16px;text-align:right;font-family:<%- fontStack %>;word-wrap:break-word;overflow-wrap:break-word;">
                   <% if (locals.noteTitle) { %>
                   <div style="margin:0 0 6px;font-size:12px;font-weight:700;color:#1b45c4;"><%= noteTitle %></div>
                   <% } %>
@@ -67,17 +67,17 @@
 
         <% if (locals.actionUrl) { %>
         <tr>
-          <td align="center" style="padding:20px 36px 6px;">
-            <a href="<%= actionUrl %>" style="display:inline-block;background-color:<%= primaryColor %>;background-image:linear-gradient(135deg, <%= primaryColor %> 0%, #1b45c4 100%);color:#ffffff;font-family:<%- fontStack %>;font-size:15px;font-weight:700;line-height:1;padding:14px 30px;border-radius:12px;"><%= locals.actionLabel || 'فتح في لوحة الإدارة' %></a>
+          <td class="mts-px" align="center" style="padding:18px 28px 6px;">
+            <a href="<%= actionUrl %>" style="display:inline-block;max-width:100%;background-color:<%= primaryColor %>;background-image:linear-gradient(135deg, <%= primaryColor %> 0%, #1b45c4 100%);color:#ffffff;font-family:<%- fontStack %>;font-size:15px;font-weight:700;line-height:1.2;padding:13px 28px;border-radius:12px;"><%= locals.actionLabel || 'فتح في لوحة الإدارة' %></a>
           </td>
         </tr>
         <% } %>
 
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:18px 36px 28px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <td class="mts-px" dir="rtl" style="padding:16px 28px 26px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
-                <td dir="rtl" style="background-color:#f6f8fc;border:1px solid #e4e8f1;border-radius:12px;padding:12px 16px;text-align:right;font-family:<%- fontStack %>;font-size:12.5px;line-height:1.85;color:#4b5568;">
+                <td dir="rtl" style="background-color:#f6f8fc;border:1px solid #e4e8f1;border-radius:12px;padding:12px 16px;text-align:right;font-family:<%- fontStack %>;font-size:12.5px;line-height:1.85;color:#4b5568;word-wrap:break-word;overflow-wrap:break-word;">
                   إشعار إداري آلي لمتابعة عمليات <%= brandName %> أولا بأول (للسوبر آدمن وإدارة المنصة).
                   <% if (locals.timestamp) { %><br>وقت العملية: <b style="color:#0b1230;"><%= timestamp %></b><% } %>
                 </td>

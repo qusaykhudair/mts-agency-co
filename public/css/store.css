@@ -7388,6 +7388,139 @@ a.kv-row:hover > span:first-child {
   }
 }
 
+/* ---------- Email Template Customizer & Live Preview ---------- */
+.email-tpl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (min-width: 1120px) {
+  .email-tpl-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  }
+  .email-preview-sticky {
+    position: sticky;
+    top: 82px;
+  }
+}
+@media (min-width: 1380px) {
+  .email-tpl-grid {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.15fr);
+  }
+}
+.email-preview-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.email-preview-head .seg-item {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  gap: 5px;
+}
+.email-preview-stage {
+  padding: 18px 14px;
+  background: #eef1f7;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  min-height: 420px;
+  overflow-x: hidden;
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.tpl-preview-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 18px;
+  box-sizing: border-box;
+  direction: rtl;
+}
+.tpl-preview-wrap *,
+.tpl-preview-wrap *::before,
+.tpl-preview-wrap *::after {
+  box-sizing: border-box;
+}
+.tpl-preview-wrap table {
+  max-width: 100%;
+}
+.tpl-preview-wrap img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.tpl-preview-wrap h1,
+.tpl-preview-wrap h2,
+.tpl-preview-wrap p {
+  letter-spacing: normal;
+}
+.tpl-preview-wrap .mts-outer-td {
+  padding: 4px !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap {
+  max-width: 375px;
+  border-radius: 24px;
+  border: 5px solid #162044;
+  padding: 6px;
+  background: #eef1f7;
+  box-shadow: 0 14px 32px rgba(7, 12, 31, 0.18);
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-card {
+  border-radius: 16px !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-px {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-head {
+  padding: 18px 16px !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-code {
+  font-size: 26px !important;
+  letter-spacing: 5px !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-kv-label {
+  display: block !important;
+  width: 100% !important;
+  padding-bottom: 2px !important;
+  border-bottom: 0 !important;
+}
+.email-preview-stage.is-mobile .tpl-preview-wrap .mts-kv-val {
+  display: block !important;
+  width: 100% !important;
+  text-align: right !important;
+  padding-top: 0 !important;
+}
+@container (max-width: 540px) {
+  .tpl-preview-wrap .mts-px {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+  }
+  .tpl-preview-wrap .mts-head {
+    padding: 20px 16px !important;
+  }
+  .tpl-preview-wrap .mts-code {
+    font-size: 26px !important;
+    letter-spacing: 6px !important;
+  }
+  .tpl-preview-wrap .mts-kv-label {
+    display: block !important;
+    width: 100% !important;
+    padding-bottom: 2px !important;
+    border-bottom: 0 !important;
+  }
+  .tpl-preview-wrap .mts-kv-val {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+    padding-top: 0 !important;
+  }
+}
+
 /* ---------- Touch screens ---------- */
 /* iPhone and iPad Safari zoom the whole page in when a field whose text is under 16px gets focus, and leave it
    zoomed, so the page looks wider than the screen afterwards. On touch screens fields use 16px (the large

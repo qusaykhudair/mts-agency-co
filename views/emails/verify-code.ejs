@@ -13,7 +13,7 @@
 }) %>
 
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:28px 36px 8px;text-align:right;font-family:<%- fontStack %>;color:#0b1230;">
+          <td class="mts-px" dir="rtl" style="padding:26px 28px 8px;text-align:right;font-family:<%- fontStack %>;color:#0b1230;word-wrap:break-word;overflow-wrap:break-word;">
             <div style="margin:0 0 12px;">
               <span style="display:inline-block;background-color:#eef3ff;border:1px solid #dce6ff;color:#1b45c4;font-size:12px;font-weight:700;line-height:1.4;padding:5px 12px;border-radius:999px;">رمز تحقق آمن</span>
             </div>
@@ -24,11 +24,11 @@
         </tr>
 
         <tr>
-          <td class="mts-px" align="center" style="padding:18px 36px 8px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f8fc;border:1px solid #dce6ff;border-radius:16px;">
+          <td class="mts-px" align="center" style="padding:16px 28px 8px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#f6f8fc;border:1px solid #dce6ff;border-radius:16px;">
               <tr>
-                <td align="center" style="padding:20px 14px;">
-                  <div class="mts-code" dir="ltr" style="background-color:#eef3ff;border:2px dashed #9db8ff;border-radius:14px;padding:16px 12px;font-family:'Courier New',Consolas,monospace;font-size:36px;line-height:1.2;font-weight:700;letter-spacing:12px;color:#1b45c4;"><%= code %></div>
+                <td align="center" style="padding:18px 14px;">
+                  <div class="mts-code" dir="ltr" style="background-color:#eef3ff;border:2px dashed #9db8ff;border-radius:14px;padding:14px 10px;font-family:'Courier New',Consolas,monospace;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:8px;color:#1b45c4;max-width:100%;word-break:break-all;"><%= code %></div>
                   <div style="margin-top:10px;font-family:<%- fontStack %>;font-size:13px;line-height:1.7;color:#646d82;">ينتهي الكود بعد <b style="color:#0b1230;"><%= minutes %> دقيقة</b>، ويعمل مرة واحدة فقط.</div>
                 </td>
               </tr>
@@ -38,17 +38,17 @@
 
         <% if (websiteUrl) { %>
         <tr>
-          <td align="center" style="padding:18px 36px 6px;">
-            <a href="<%= websiteUrl %><%= locals.path || '/auth/verify-email' %>" style="display:inline-block;background-color:<%= primaryColor %>;background-image:linear-gradient(135deg, <%= primaryColor %> 0%, #1b45c4 100%);color:#ffffff;font-family:<%- fontStack %>;font-size:15px;font-weight:700;line-height:1;padding:14px 30px;border-radius:12px;"><%= locals.buttonLabel || 'افتح صفحة التأكيد' %></a>
+          <td class="mts-px" align="center" style="padding:16px 28px 6px;">
+            <a href="<%= websiteUrl %><%= locals.path || '/auth/verify-email' %>" style="display:inline-block;max-width:100%;background-color:<%= primaryColor %>;background-image:linear-gradient(135deg, <%= primaryColor %> 0%, #1b45c4 100%);color:#ffffff;font-family:<%- fontStack %>;font-size:15px;font-weight:700;line-height:1.2;padding:13px 28px;border-radius:12px;"><%= locals.buttonLabel || 'افتح صفحة التأكيد' %></a>
           </td>
         </tr>
         <% } %>
 
         <tr>
-          <td class="mts-px" dir="rtl" style="padding:20px 36px 28px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <td class="mts-px" dir="rtl" style="padding:18px 28px 26px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
-                <td dir="rtl" style="background-color:#f6f8fc;border:1px solid #e4e8f1;border-right:4px solid <%= primaryColor %>;border-radius:12px;padding:14px 16px;text-align:right;font-family:<%- fontStack %>;font-size:13px;line-height:1.85;color:#4b5568;"><%= locals.note || t.verifyNote || `لم تنشئ حسابا في ${brandName}؟ تجاهل هذه الرسالة، فلن يتفعل أي حساب ببريدك دون هذا الكود. ولا تعط الكود لأي شخص، ففريقنا لن يطلبه منك.` %></td>
+                <td dir="rtl" style="background-color:#f6f8fc;border:1px solid #e4e8f1;border-right:4px solid <%= primaryColor %>;border-radius:12px;padding:14px 16px;text-align:right;font-family:<%- fontStack %>;font-size:13px;line-height:1.85;color:#4b5568;word-wrap:break-word;overflow-wrap:break-word;"><%= locals.note || t.verifyNote || `لم تنشئ حسابا في ${brandName}؟ تجاهل هذه الرسالة، فلن يتفعل أي حساب ببريدك دون هذا الكود. ولا تعط الكود لأي شخص، ففريقنا لن يطلبه منك.` %></td>
               </tr>
             </table>
           </td>

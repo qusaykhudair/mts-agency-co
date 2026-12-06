@@ -272,6 +272,18 @@ router.post('/emails/template', (req, res) => {
   res.reply({ ok: true, message: 'تم حفظ تصميم وبيانات قالب البريد الإلكتروني بنجاح', reload: true });
 });
 
+function wrapEmailPreview(fullHtml) {
+  const styleMatch = /<style[^>]*>([\s\S]*?)<\/style>/i.exec(fullHtml);
+  const bodyMatch = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(fullHtml);
+  const scopedCss = styleMatch
+    ? styleMatch[1]
+        .replace(/\bbody\b/g, '.tpl-preview-wrap')
+        .replace(/(^|\n)\s*a\s*\{/g, '$1  .tpl-preview-wrap a {')
+    : '';
+  const styleBlock = scopedCss ? `<style>${scopedCss}</style>` : '';
+  return `${styleBlock}<div class="tpl-preview-wrap" dir="rtl">${bodyMatch ? bodyMatch[1] : fullHtml}</div>`;
+}
+
 router.post('/emails/template/preview', async (req, res) => {
   const b = req.body;
   const { values, errors } = parseTemplateInput(b);
@@ -324,10 +336,7 @@ router.post('/emails/template/preview', async (req, res) => {
     fullHtml = rendered.html;
   }
 
-  const styleMatch = /<style[^>]*>([\s\S]*?)<\/style>/i.exec(fullHtml);
-  const bodyMatch = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(fullHtml);
-  const styleBlock = styleMatch ? `<style>${styleMatch[1].replace(/\bbody\b/g, '.tpl-preview-wrap')}</style>` : '';
-  res.json({ ok: true, previewHtml: `${styleBlock}<div class="tpl-preview-wrap">${bodyMatch ? bodyMatch[1] : fullHtml}</div>` });
+  res.json({ ok: true, previewHtml: wrapEmailPreview(fullHtml) });
 });
 
 router.post('/emails/preview', (req, res) => {
@@ -352,10 +361,7 @@ router.post('/emails/preview', (req, res) => {
     senderSignature: sender.displayName,
     logoSrc: '/static/img/logo-wordmark.png',
   });
-  const styleMatch = /<style[^>]*>([\s\S]*?)<\/style>/i.exec(rendered.html);
-  const bodyMatch = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(rendered.html);
-  const styleBlock = styleMatch ? `<style>${styleMatch[1].replace(/\bbody\b/g, '.tpl-preview-wrap')}</style>` : '';
-  res.json({ ok: true, previewHtml: `${styleBlock}<div class="tpl-preview-wrap">${bodyMatch ? bodyMatch[1] : rendered.html}</div>` });
+  res.json({ ok: true, previewHtml: wrapEmailPreview(rendered.html) });
 });
 
 router.post('/emails/send', sendLimiter, async (req, res) => {

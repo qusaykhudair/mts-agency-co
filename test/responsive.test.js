@@ -222,11 +222,46 @@ test('the dashboard pages that were too wide now fit', { skip: CHROME ? false : 
     ['/seller/invoices/new', [320]],
     [`/seller/invoices/${invoice}`, [320]],
     ['/seller/invoices', [320, 768]],
+    ['/seller/emails', [320, 390, 1280]],
+    ['/seller/emails/template', [320, 390, 1280, 1440]],
   ];
   for (const [url, widths] of cases) {
     for (const width of widths) {
       await chrome.open(url, { width, cookies: adminCookies });
       assert.equal(await extra(), 0, `${url} at ${width}px`);
+    }
+  }
+  // Live email preview (custom, verify, admin_alert) must fit inside its stage without clipping on desktop & mobile.
+  for (const width of [390, 1280, 1440]) {
+    await chrome.open('/seller/emails/template', { width, cookies: adminCookies });
+    for (const kind of ['custom', 'verify', 'admin_alert']) {
+      if (kind !== 'custom') {
+        await chrome.evaluate(`document.querySelector('[data-tpl-kind="${kind}"]').click()`);
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const marker = kind === 'verify' ? '482915' : kind === 'admin_alert' ? 'MTS-10248' : 'تحديث وعروض';
+      let check = { missing: true };
+      for (let i = 0; i < 40; i++) {
+        check = await chrome.evaluate(`(() => {
+          const stage = document.getElementById('templatePreviewMount');
+          const card = stage && stage.querySelector('.mts-card');
+          if (!stage || !card || !stage.innerText.includes(${JSON.stringify(marker)})) return { missing: true };
+          const sr = stage.getBoundingClientRect();
+          const cr = card.getBoundingClientRect();
+          return {
+            missing: false,
+            stageWidth: Math.round(sr.width),
+            cardWidth: Math.round(cr.width),
+            overflowLeft: Math.round(sr.left - cr.left),
+            overflowRight: Math.round(cr.right - sr.right),
+            cardScrollExtra: Math.max(0, Math.round(card.scrollWidth - stage.clientWidth)),
+          };
+        })()`);
+        if (!check.missing) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.equal(check.missing, false, `${kind} preview rendered at ${width}px`);
+      assert.ok(check.overflowLeft <= 1 && check.overflowRight <= 1 && check.cardScrollExtra <= 1, `${kind} preview clipped/overflowed at ${width}px: ${JSON.stringify(check)}`);
     }
   }
   // The notifications popover stays inside the screen on a phone.

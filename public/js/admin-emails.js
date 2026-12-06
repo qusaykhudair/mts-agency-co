@@ -225,8 +225,17 @@
     const previewMount = $('#templatePreviewMount');
     const refreshBtn = $('#refreshTemplatePreview');
     const kindBtns = $$('[data-tpl-kind]');
+    const viewportBtns = $$('[data-preview-viewport]');
     let currentKind = 'custom';
     let debounceTimer = null;
+
+    viewportBtns.forEach((btn) => {
+      on(btn, 'click', () => {
+        const mode = btn.dataset.previewViewport;
+        viewportBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (previewMount) previewMount.classList.toggle('is-mobile', mode === 'mobile');
+      });
+    });
 
     // Sync color pickers <-> hex inputs
     $$('[data-color-picker]', tplForm).forEach((picker) => {

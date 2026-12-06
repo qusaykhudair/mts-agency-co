@@ -28,11 +28,13 @@
   <% } %>
   body { margin: 0; padding: 0; font-family: <%- fontStack %>; -webkit-font-smoothing: antialiased; }
   a { text-decoration: none; }
+  .mts-card, .mts-card * { box-sizing: border-box; }
   @media (max-width: 620px) {
-    .mts-card { width: 100% !important; border-radius: 16px !important; }
-    .mts-px { padding-left: 20px !important; padding-right: 20px !important; }
-    .mts-head { padding: 22px 20px !important; }
-    .mts-code { font-size: 30px !important; letter-spacing: 8px !important; }
+    .mts-outer-td { padding: 14px 8px 20px !important; }
+    .mts-card { width: 100% !important; max-width: 100% !important; border-radius: 16px !important; }
+    .mts-px { padding-left: 18px !important; padding-right: 18px !important; }
+    .mts-head { padding: 20px 16px !important; }
+    .mts-code { font-size: 28px !important; letter-spacing: 7px !important; }
     .mts-kv-label { display: block !important; width: 100% !important; padding-bottom: 2px !important; border-bottom: 0 !important; }
     .mts-kv-val { display: block !important; width: 100% !important; text-align: right !important; padding-top: 0 !important; }
     .mts-stack { display: block !important; width: 100% !important; text-align: center !important; }
@@ -43,11 +45,11 @@
 <% if (locals.preheader) { %>
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;"><%= preheader %></div>
 <% } %>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:<%= canvasBg %>;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:<%= canvasBg %>;table-layout:fixed;">
   <tr>
-    <td align="center" style="padding:28px 12px 32px;">
-
-      <table role="presentation" class="mts-card" width="580" cellpadding="0" cellspacing="0" border="0" style="width:580px;max-width:580px;background-color:#ffffff;border:1px solid #d4dbe8;border-radius:20px;overflow:hidden;box-shadow:0 12px 30px rgba(10,20,66,0.08);">
+    <td class="mts-outer-td" align="center" style="padding:24px 12px 28px;">
+      <!--[if mso]><table role="presentation" width="580" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" class="mts-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:580px;margin:0 auto;table-layout:fixed;background-color:#ffffff;border:1px solid #d4dbe8;border-radius:20px;overflow:hidden;box-shadow:0 12px 30px rgba(10,20,66,0.08);">
         <!-- Brand Navy & Gradient Hero Header -->
         <tr>
           <td class="mts-head" dir="rtl" align="center" style="background-color:<%= headerBg %>;background-image:linear-gradient(135deg, <%= headerBg %> 0%, #1b3fbf 100%);border-bottom:4px solid <%= primaryColor %>;padding:26px 32px;">

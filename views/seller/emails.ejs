@@ -33,7 +33,7 @@
 <% } %>
 
 <% if (tab === 'template') { %>
-<div class="dash-grid" style="margin-top:0">
+<div class="email-tpl-grid">
   <div class="stack">
     <form id="emailTemplateForm" method="post" action="/seller/emails/template" data-ajax novalidate class="stack">
       <!-- 1. Brand & Contact Info -->
@@ -154,17 +154,23 @@
   </div>
 
   <!-- Live Multi-Template Preview -->
-  <div class="stack">
+  <div class="stack email-preview-sticky">
     <section class="card">
-      <div class="card-head flex flex-wrap gap-12 between">
-        <h2><i class="fa-solid fa-desktop"></i> معاينة حية للقالب</h2>
-        <div class="flex flex-wrap gap-6">
-          <button class="btn btn-soft btn-sm is-active" type="button" data-tpl-kind="custom">رسالة عامة</button>
-          <button class="btn btn-soft btn-sm" type="button" data-tpl-kind="verify">كود التحقق OTP</button>
-          <button class="btn btn-soft btn-sm" type="button" data-tpl-kind="admin_alert">إشعار الإدارة</button>
+      <div class="card-head email-preview-head">
+        <div class="flex flex-wrap gap-8 between" style="align-items:center;width:100%">
+          <h2><i class="fa-solid fa-desktop"></i> معاينة حية للقالب</h2>
+          <div class="seg" role="group" aria-label="حجم المعاينة">
+            <button class="seg-item is-active" type="button" data-preview-viewport="desktop"><i class="fa-solid fa-laptop"></i> سطح المكتب</button>
+            <button class="seg-item" type="button" data-preview-viewport="mobile"><i class="fa-solid fa-mobile-screen"></i> الجوال</button>
+          </div>
+        </div>
+        <div class="seg" role="group" aria-label="نوع الرسالة" style="width:100%;justify-content:space-between">
+          <button class="seg-item is-active grow" type="button" data-tpl-kind="custom" style="justify-content:center">رسالة عامة</button>
+          <button class="seg-item grow" type="button" data-tpl-kind="verify" style="justify-content:center">كود التحقق OTP</button>
+          <button class="seg-item grow" type="button" data-tpl-kind="admin_alert" style="justify-content:center">إشعار الإدارة</button>
         </div>
       </div>
-      <div class="card-body" id="templatePreviewMount" style="padding:0;overflow:hidden;border-radius:0 0 var(--radius) var(--radius);min-height:420px;background:#eef1f7">
+      <div class="card-body email-preview-stage" id="templatePreviewMount">
         <div class="empty"><span class="ic"><i class="fa-solid fa-spinner fa-spin"></i></span><p>جاري تحميل المعاينة...</p></div>
       </div>
     </section>
@@ -324,7 +330,7 @@
         <h2><i class="fa-solid fa-magnifying-glass"></i> معاينة شكل الرسالة المرسلة</h2>
         <button class="btn btn-ghost btn-sm" type="button" id="closePreviewBtn"><i class="fa-solid fa-xmark"></i> إغلاق</button>
       </div>
-      <div class="card-body" id="previewMount" style="padding:0;overflow:hidden;border-radius:0 0 var(--radius) var(--radius)"></div>
+      <div class="card-body email-preview-stage" id="previewMount" style="min-height:240px"></div>
     </section>
   </div>
 
