@@ -63,6 +63,37 @@
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
+        <h3 class="t-sub" style="font-size:15px;font-weight:700;color:var(--text-strong);margin:0">قسم الفيديو التعريفي أسفل الهيرو</h3>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label class="label" for="home_video_label">شارة قسم الفيديو (Label)</label>
+            <input class="input" id="home_video_label" name="home_video_label" value="<%= s.home_video_label %>" maxlength="100">
+          </div>
+          <div class="field">
+            <label class="label" for="home_video_title">عنوان قسم الفيديو التعريفي</label>
+            <input class="input" id="home_video_title" name="home_video_title" value="<%= s.home_video_title %>" maxlength="200">
+          </div>
+          <div class="field span-2">
+            <label class="label" for="home_video_desc">النص التوضيحي بجانب الفيديو</label>
+            <textarea class="textarea" id="home_video_desc" name="home_video_desc" rows="2" maxlength="600"><%= s.home_video_desc %></textarea>
+          </div>
+        </div>
+        <div class="form-grid cols-3">
+          <div class="field">
+            <label class="label" for="home_video_point_1">النقطة التوضيحية الأولى</label>
+            <input class="input" id="home_video_point_1" name="home_video_point_1" value="<%= s.home_video_point_1 %>" maxlength="150">
+          </div>
+          <div class="field">
+            <label class="label" for="home_video_point_2">النقطة التوضيحية الثانية</label>
+            <input class="input" id="home_video_point_2" name="home_video_point_2" value="<%= s.home_video_point_2 %>" maxlength="150">
+          </div>
+          <div class="field">
+            <label class="label" for="home_video_point_3">النقطة التوضيحية الثالثة</label>
+            <input class="input" id="home_video_point_3" name="home_video_point_3" value="<%= s.home_video_point_3 %>" maxlength="150">
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:8px 0">
         <h3 class="t-sub" style="font-size:15px;font-weight:700;color:var(--text-strong);margin:0">عناوين الأقسام بالرئيسية</h3>
         <div class="form-grid cols-2">
           <div class="field">

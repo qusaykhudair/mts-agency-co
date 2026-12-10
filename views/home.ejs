@@ -50,6 +50,69 @@
   </div>
 </section>
 
+<!-- ============ Platform Explainer Video ============ -->
+<section class="h-section h-video-sec" id="explainer" aria-labelledby="explainer-title">
+  <div class="h-wrap h-video-grid">
+    <div class="h-video-copy">
+      <span class="h-label"><i class="fa-solid fa-video"></i> <%= settings.home_video_label %></span>
+      <h2 id="explainer-title"><%= settings.home_video_title %></h2>
+      <p class="h-video-desc"><%= settings.home_video_desc %></p>
+      <ul class="h-video-points">
+        <li><span class="vp-ic"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span><%= settings.home_video_point_1 %></span></li>
+        <li><span class="vp-ic"><i class="fa-solid fa-shield-halved"></i></span><span><%= settings.home_video_point_2 %></span></li>
+        <li><span class="vp-ic"><i class="fa-solid fa-clock"></i></span><span><%= settings.home_video_point_3 %></span></li>
+      </ul>
+      <div class="h-video-actions">
+        <a class="btn btn-primary btn-lg" href="/store/products">تصفح الاشتراكات <i class="fa-solid fa-arrow-left"></i></a>
+        <button class="btn btn-soft btn-lg" type="button" data-vp-trigger="explainer-player"><i class="fa-solid fa-circle-play"></i> شاهد الشرح الآن</button>
+      </div>
+    </div>
+
+    <div class="h-video-frame">
+      <div class="mts-player" id="explainer-player" data-video-player tabindex="0" aria-label="مشغل الفيديو التوضيحي لمنصة MTS">
+        <video
+          class="mts-player-media"
+          data-vp-video
+          src="<%= asset('/static/video/platform-explainer.mp4') %>#t=0.5"
+          preload="metadata"
+          playsinline
+          controls
+          width="1920"
+          height="1080"
+        >
+          متصفحك لا يدعم تشغيل الفيديو. يمكنك تحميله من <a href="<%= asset('/static/video/platform-explainer.mp4') %>">هنا</a>.
+        </video>
+
+        <div class="mts-player-overlay" data-vp-overlay hidden>
+          <div class="mts-player-top">
+            <span class="mts-player-badge"><i class="fa-solid fa-circle-play"></i> جولة داخل المنصة</span>
+            <span class="mts-player-dur" data-vp-dur hidden></span>
+          </div>
+          <button class="mts-player-hero-play" type="button" data-vp-hero-play aria-label="تشغيل الفيديو التعريفي">
+            <span class="mts-player-play-ring"><i class="fa-solid fa-play"></i></span>
+            <span class="mts-player-play-hint">اضغط لمشاهدة الشرح</span>
+          </button>
+        </div>
+
+        <div class="mts-player-bar" data-vp-bar dir="ltr" hidden>
+          <div class="mts-player-progress">
+            <input class="mts-player-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="تقديم أو تأخير الفيديو" data-vp-seek>
+          </div>
+          <div class="mts-player-row">
+            <button class="mts-player-btn" type="button" data-vp-toggle aria-label="تشغيل"><i class="fa-solid fa-play"></i></button>
+            <span class="mts-player-time" data-vp-time>00:00 / 00:00</span>
+            <span class="grow"></span>
+            <button class="mts-player-speed" type="button" data-vp-speed aria-label="سرعة التشغيل">1x</button>
+            <button class="mts-player-btn" type="button" data-vp-mute aria-label="كتم الصوت"><i class="fa-solid fa-volume-high"></i></button>
+            <input class="mts-player-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="مستوى الصوت" data-vp-vol>
+            <button class="mts-player-btn" type="button" data-vp-fs aria-label="ملء الشاشة"><i class="fa-solid fa-expand"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ Platforms ============ -->
 <% if (platforms.length) { %>
 <section class="h-logos" aria-label="المنصات المتوفرة">

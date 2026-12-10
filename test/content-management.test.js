@@ -219,3 +219,38 @@ test('payment methods are clean of Palestinian banks and contain Egyptian & Glob
   assert.ok(serialized.includes('فودافون كاش'), 'should contain Vodafone Cash');
   assert.ok(serialized.includes('انستا باي'), 'should contain InstaPay');
 });
+
+test('homepage embeds explainer video below hero with custom player and streamable MP4 asset', async () => {
+  const homeRes = await (new Client()).get('/');
+  assert.equal(homeRes.status, 200);
+  const html = await homeRes.text();
+
+  const heroIdx = html.indexOf('class="h-hero"');
+  const videoIdx = html.indexOf('id="explainer"');
+  const logosIdx = html.indexOf('class="h-logos"');
+  assert.ok(heroIdx > -1 && videoIdx > heroIdx, 'explainer video section sits below hero');
+  if (logosIdx > -1) assert.ok(videoIdx < logosIdx, 'explainer video section precedes platforms strip');
+  assert.ok(html.includes('/static/video/platform-explainer.mp4'));
+  assert.ok(html.includes('data-video-player'));
+  assert.ok(html.includes('كيف تستخدم منصة MTS'));
+
+  // Video asset supports progressive HTTP Range requests
+  const headRes = await fetch(`${base}/static/video/platform-explainer.mp4`, {
+    headers: { range: 'bytes=0-1023' },
+  });
+  assert.equal(headRes.status, 206);
+  assert.match(headRes.headers.get('content-type') || '', /video\/mp4/);
+  assert.match(headRes.headers.get('content-range') || '', /^bytes 0-1023\//);
+
+  // Content management updates video section copy dynamically
+  const update = await admin.post('/seller/content', {
+    home_video_label: 'دليل الفيديو السريع',
+    home_video_title: 'شاهد كيف تطلب اشتراكك في ثوان',
+    home_video_desc: 'شرح مصور يوضح خطوات الشراء والدفع الفوري في مصر والعالم.',
+  });
+  assert.equal(update.status, 200);
+  const updatedHtml = await (await (new Client()).get('/')).text();
+  assert.ok(updatedHtml.includes('دليل الفيديو السريع'));
+  assert.ok(updatedHtml.includes('شاهد كيف تطلب اشتراكك في ثوان'));
+  assert.ok(updatedHtml.includes('شرح مصور يوضح خطوات الشراء والدفع الفوري في مصر والعالم.'));
+});

@@ -937,6 +937,8 @@ router.post('/content', (req, res) => {
     // Home
     'home_hero_badge', 'home_hero_title', 'home_hero_subtitle', 'home_search_placeholder',
     'home_feature_1', 'home_feature_2', 'home_feature_3',
+    'home_video_label', 'home_video_title', 'home_video_desc',
+    'home_video_point_1', 'home_video_point_2', 'home_video_point_3',
     'home_platforms_title', 'home_popular_title',
     'home_services_label', 'home_services_title', 'home_services_desc',
     'home_steps_title', 'home_step1_title', 'home_step1_desc',
