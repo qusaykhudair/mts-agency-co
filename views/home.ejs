@@ -57,14 +57,9 @@
       <span class="h-label"><i class="fa-solid fa-video"></i> <%= settings.home_video_label %></span>
       <h2 id="explainer-title"><%= settings.home_video_title %></h2>
       <p class="h-video-desc"><%= settings.home_video_desc %></p>
-      <ul class="h-video-points">
-        <li><span class="vp-ic"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span><%= settings.home_video_point_1 %></span></li>
-        <li><span class="vp-ic"><i class="fa-solid fa-shield-halved"></i></span><span><%= settings.home_video_point_2 %></span></li>
-        <li><span class="vp-ic"><i class="fa-solid fa-clock"></i></span><span><%= settings.home_video_point_3 %></span></li>
-      </ul>
       <div class="h-video-actions">
         <a class="btn btn-primary btn-lg" href="/store/products">تصفح الاشتراكات <i class="fa-solid fa-arrow-left"></i></a>
-        <button class="btn btn-soft btn-lg" type="button" data-vp-trigger="explainer-player"><i class="fa-solid fa-circle-play"></i> شاهد الشرح الآن</button>
+        <a class="btn btn-whatsapp btn-lg" href="<%= waLink(storeWa, 'مرحبا MTS، لدي استفسار') %>" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> تواصل معنا</a>
       </div>
     </div>
 

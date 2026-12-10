@@ -233,6 +233,8 @@ test('homepage embeds explainer video below hero with custom player and streamab
   assert.ok(html.includes('/static/video/platform-explainer.mp4'));
   assert.ok(html.includes('data-video-player'));
   assert.ok(html.includes('كيف تستخدم منصة MTS'));
+  assert.ok(html.includes('تواصل معنا') && html.includes('wa.me/'));
+  assert.ok(!html.includes('h-video-points') && !html.includes('شاهد الشرح الآن'));
 
   // Video asset supports progressive HTTP Range requests
   const headRes = await fetch(`${base}/static/video/platform-explainer.mp4`, {

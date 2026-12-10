@@ -179,16 +179,6 @@
     });
     video.addEventListener('dblclick', () => fsBtn && fsBtn.click());
 
-    if (root.id) {
-      document.querySelectorAll(`[data-vp-trigger="${root.id}"]`).forEach((btn) => {
-        btn.addEventListener('click', () => {
-          root.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          startPlay();
-          bumpBar();
-        });
-      });
-    }
-
     video.addEventListener('loadedmetadata', () => {
       if (durBadge && Number.isFinite(video.duration) && video.duration > 0) {
         durBadge.textContent = formatTime(video.duration);
